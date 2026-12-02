@@ -1,1 +1,387 @@
-{}
+{
+    "app": {
+        "name": "Abrechnung"
+    },
+    "common": {
+        "username": "Användarnamn",
+        "server": "Server",
+        "email": "E-post",
+        "password": "Lösenord",
+        "repeatPassword": "Upprepa lösenord",
+        "passwordsDoNotMatch": "Lösenorden stämmer inte överens",
+        "save": "Spara",
+        "yes": "Ja",
+        "no": "Nej",
+        "ok": "OK",
+        "edit": "Redigera",
+        "delete": "Ta bort",
+        "confirm": "Bekräfta",
+        "add": "Lägg till",
+        "cancel": "Avbryt",
+        "search": "Sök…",
+        "name": "Namn",
+        "lastChanged": "Senast ändrad",
+        "lastChangedWithTime": "senast ändrad: {{datetime}}",
+        "value": "Värde",
+        "date": "Datum",
+        "description": "Beskrivning",
+        "sortBy": "Sortera efter",
+        "filterByTags": "Filtrera efter taggar",
+        "tag_one": "Tagg",
+        "tag_other": "Taggar",
+        "total": "Totalt",
+        "totalWithColon": "Totalt:",
+        "shared": "Delat",
+        "shares": "Andelar",
+        "advanced": "Avancerat",
+        "price": "Pris",
+        "createdAt": "Skapad",
+        "send": "Skicka",
+        "currency": "Valuta",
+        "addNewTag": "Lägg till ny etikett",
+        "tagNameRequiredError": "ange ett etikettnamn",
+        "exportAsCsv": "Exportera som CSV",
+        "noneSoFar": "Inga ännu",
+        "copyToClipboard": "Kopiera till urklipp",
+        "linkCopiedToClipboard": "Länk kopierad till urklipp!",
+        "qrCode": "QR-kod",
+        "createdBy": "skapad av {{username}}",
+        "copy": "Kopiera",
+        "changedBy": "ändrad av {{username}}"
+    },
+    "shareSelect": {
+        "selectedPeople_one": "{{count}} person",
+        "selectedPeople_other": "{{count}} personer",
+        "selectedEvent_one": "{{count}} händelse",
+        "selectedEvent_other": "{{count}} händelser",
+        "accountSlashEvent": "Konto / händelse",
+        "showEvents": "Visa händelser",
+        "splitMode": "Fördelningssätt",
+        "split_evenly": "Jämnt",
+        "split_shares": "Ojämnt – efter andelar",
+        "split_percent": "Ojämnt – efter procent",
+        "split_absolute": "Ojämnt – efter belopp"
+    },
+    "navbar": {
+        "transactions": "Transaktioner",
+        "events": "Händelser",
+        "balances": "Saldon",
+        "accounts": "Konton",
+        "groupSettings": "Inställningar",
+        "activity": "Aktivitet",
+        "profile": "Profil",
+        "settings": "Inställningar",
+        "sessions": "Sessioner",
+        "changeEmail": "Ändra e-postadress",
+        "changePassword": "Ändra lösenord",
+        "login": "Logga in",
+        "signOut": "Logga ut",
+        "imprint": "Impressum"
+    },
+    "groups": {
+        "addGroup": "Lägg till grupp",
+        "create": {
+            "title": "Skapa grupp",
+            "addUserAccountOnJoinDescription": "Lägg automatiskt till konton för nya gruppmedlemmar",
+            "import": "Importera grupp",
+            "importError": "Ett fel uppstod vid import av gruppen: {{error}}"
+        },
+        "delete": {
+            "title": "Ta bort grupp",
+            "description": "Vill du verkligen ta bort gruppen {{groupName}}?"
+        },
+        "archivedDisclaimer": "Gruppen är arkiverad och kan därför bara läsas.",
+        "list": {
+            "tabTitle": "Abrechnung – grupper",
+            "header": "Grupper",
+            "archivedGroups": "Arkiverade",
+            "guestUserDisclaimer": "Du är gästanvändare i Abrechnung och får därför inte skapa nya grupper.",
+            "noGroups": "Inga grupper",
+            "lastUpdateAt": "senast uppdaterad: {{datetime}}"
+        },
+        "log": {
+            "tabTitle": "{{groupName}} – aktivitet",
+            "header": "Gruppaktivitet",
+            "today": "I dag",
+            "yesterday": "I går",
+            "empty": "Ingen aktivitet ännu",
+            "loadMore": "Läs in fler",
+            "retry": "Försök igen",
+            "loadingFailed": "Det gick inte att läsa in aktiviteten",
+            "categories": {
+                "transactions": "Transaktioner",
+                "accounts": "Konton",
+                "events": "Händelser",
+                "members": "Medlemmar",
+                "group": "Grupp"
+            },
+            "entries": {
+                "group-created": "<actor>{{actor}}</actor> skapade gruppen",
+                "group-updated": "<actor>{{actor}}</actor> ändrade gruppinställningarna",
+                "invite-created": "<actor>{{actor}}</actor> skapade en inbjudningslänk",
+                "invite-deleted": "<actor>{{actor}}</actor> tog bort en inbjudningslänk",
+                "member-joined": "<actor>{{actor}}</actor> gick med i gruppen",
+                "member-left": "<actor>{{actor}}</actor> lämnade gruppen",
+                "owner-granted": "<actor>{{actor}}</actor> gjorde <affected>{{affected}}</affected> till ägare",
+                "owner-revoked": "<actor>{{actor}}</actor> tog bort ägarbehörigheten från <affected>{{affected}}</affected>",
+                "write-granted": "<actor>{{actor}}</actor> gav <affected>{{affected}}</affected> skrivbehörighet",
+                "write-revoked": "<actor>{{actor}}</actor> tog bort skrivbehörigheten från <affected>{{affected}}</affected>",
+                "transaction-created": "<actor>{{actor}}</actor> skapade transaktionen <target>{{target}}</target>",
+                "transaction-updated": "<actor>{{actor}}</actor> ändrade transaktionen <target>{{target}}</target>",
+                "transaction-deleted": "<actor>{{actor}}</actor> tog bort transaktionen <target>{{target}}</target>",
+                "account-created": "<actor>{{actor}}</actor> skapade kontot <target>{{target}}</target>",
+                "account-updated": "<actor>{{actor}}</actor> ändrade kontot <target>{{target}}</target>",
+                "account-deleted": "<actor>{{actor}}</actor> tog bort kontot <target>{{target}}</target>",
+                "event-created": "<actor>{{actor}}</actor> skapade händelsen <target>{{target}}</target>",
+                "event-updated": "<actor>{{actor}}</actor> ändrade händelsen <target>{{target}}</target>",
+                "event-deleted": "<actor>{{actor}}</actor> tog bort händelsen <target>{{target}}</target>",
+                "legacy": "<actor>{{actor}}</actor>"
+            },
+            "resetFilter": "Återställ filter"
+        },
+        "memberList": {
+            "header": "Medlemmar",
+            "editGroupMember": "Redigera gruppmedlem",
+            "tabTitle": "{{groupName}} – medlemmar",
+            "invitedBy": "inbjuden av {{username}}, ",
+            "joined": "anslöt {{datetime}}",
+            "editor": "Redigerare",
+            "owner": "Ägare",
+            "itsYou": "Det är du",
+            "canWrite": "Kan skriva",
+            "isOwner": "Är ägare"
+        },
+        "settings": {
+            "tabTitle": "{{groupName}} – inställningar",
+            "header": "Inställningar",
+            "ownerDisclaimer": "Du äger den här gruppen",
+            "readAccessDisclaimer": "Du har endast läsbehörighet till den här gruppen",
+            "terms": "Villkor",
+            "autoAddAccounts": "Lägg automatiskt till konton för nya gruppmedlemmar",
+            "leaveGroup": "Lämna gruppen",
+            "leaveGroupConfirm": "Vill du verkligen lämna gruppen ”{{group.name}}”? Om du är den sista medlemmen som lämnar gruppen tas den bort och dess transaktioner går förlorade för alltid…",
+            "archiveGroup": "Arkivera gruppen",
+            "archiveGroupConfirm": "Vill du verkligen arkivera gruppen {{group.name}}? Arkiverade grupper kan inte ändras och visas inte i grupplistor. Endast en gruppägare kan ångra detta.",
+            "unarchiveGroup": "Återställ gruppen",
+            "unarchiveGroupConfirm": "Vill du verkligen återställa gruppen {{group.name}}? Gruppen blir då inte längre skrivskyddad.",
+            "dangerZone": "Riskzon",
+            "ownedAccount": "Det här kontot är du",
+            "ownedAccountHelp": "Konto som används som standard för att betala utgifter och visa saldopåverkan",
+            "exportGroupJson": "Exportera grupp"
+        },
+        "join": {
+            "tabTitle": "Abrechnung – gå med i grupp",
+            "youHaveBeenInvited": "Du har blivit inbjuden till gruppen {{group.name}}",
+            "invitationDescription": "Beskrivning av inbjudan",
+            "invitationValidUntil": "Inbjudan giltig till",
+            "invitationSingleUse": "Engångsinbjudan",
+            "join": "Gå med"
+        },
+        "invites": {
+            "tabTitle": "{{groupName}} – inbjudningslänkar",
+            "header": "Inbjudningslänkar",
+            "guestUserDisclaimer": "Du är gästanvändare i Abrechnung och får därför inte skapa gruppinbjudningar.",
+            "tokenHidden": "token dold, skapad av en annan medlem",
+            "singleUse": "Engångsbruk",
+            "validUntil": "Giltig till",
+            "newMembersJoinAsEditors": "Nya medlemmar blir redigerare",
+            "createdSuccessfully": "Inbjudningstoken har skapats"
+        }
+    },
+    "images": {
+        "uploadImage": "Ladda upp bild",
+        "chooseImage": "Välj bild",
+        "compressing": "komprimerar …",
+        "filename": "Filnamn"
+    },
+    "balanceTable": {
+        "totalConsumed": "Mottaget / förbrukat",
+        "totalPaid": "Betalt",
+        "balance": "Saldo"
+    },
+    "transactions": {
+        "createTransaction": "Skapa transaktion",
+        "createPurchase": "Skapa köp",
+        "createPurchaseForAccount": "Skapa köp med {{accountName}} som deltagare",
+        "createTransfer": "Skapa överföring",
+        "createTransferForAccount": "Skapa överföring till {{accountName}}",
+        "noTransactions": "Inga transaktioner",
+        "purchase": "Köp",
+        "transfer": "Överföring",
+        "transferredFrom": "Från",
+        "transferredTo": "Till",
+        "paidBy": "Betalat av",
+        "paidFor": "För vem",
+        "currencyConversionRate": "Växelkurs",
+        "conversionHint": "{{sourceValue}} = {{targetValue}}",
+        "confirmDeleteTransaction": "Bekräfta borttagning av transaktion",
+        "confirmDeleteTransactionInfo": "Vill du verkligen ta bort transaktionen ”{{transaction.name}}”?",
+        "list": {
+            "tabTitle": "{{groupName}} – transaktioner"
+        },
+        "yourBalance": "Ditt saldo:",
+        "byFor": "Betalat av <strong>{{by}}</strong> för <strong>{{for}}</strong>",
+        "refreshCurrencyConversionRate": "Uppdatera",
+        "type": {
+            "purchase": "köp",
+            "transfer": "överföring",
+            "mimo": "mimo"
+        },
+        "positions": {
+            "positions": "Poster",
+            "sharedPlusRest": "Gemensamt + resten",
+            "addPositions": "Lägg till poster",
+            "editPosition": "Redigera post",
+            "addAccount": "Lägg till konto",
+            "remaining": "Återstående:",
+            "shared": "Delas med alla deltagare i köpet",
+            "usagesFor": "För <strong>{{for}}</strong>"
+        },
+        "history": {
+            "linkTo": "Historik"
+        }
+    },
+    "accounts": {
+        "noAccounts": "Inga konton",
+        "list": {
+            "tabTitle": "{{groupName}} – konton"
+        },
+        "balances": {
+            "tabTitle": "{{groupName}} – saldon",
+            "clearingAccountsRemainingBalances": "Vissa händelser har återstående saldon",
+            "chartTabTitle": "Diagram",
+            "statisticsTabTitle": "Statistik",
+            "totalGroupExpenses": "Gruppens totala utgifter",
+            "totalGroupExpensesHelp": "Summan av alla köp",
+            "yourTotalDisbursements": "Dina totala utlägg",
+            "yourTotalDisbursementsHelp": "Summan av köp som du har betalat",
+            "yourTotalExpenses": "Dina totala utgifter",
+            "yourTotalExpensesHelp": "Summan av din andel av gruppens köp",
+            "noOwnedAccountAlertTitle": "Inget konto är kopplat till dig.",
+            "noOwnedAccountAlertBody": "Gå till <1>gruppinställningarna</1> för att göra anspråk på ett konto och visa individuell statistik här."
+        },
+        "detail": {
+            "tabTitleEvent": "{{group.name}} – händelsen {{account.name}}",
+            "tabTitleAccount": "{{group.name}} – kontot {{account.name}}"
+        },
+        "event": "Händelse",
+        "account": "Konto",
+        "balanceOf": "Saldo för {{account.name}}",
+        "clearingDistributionOf": "Deltagare i {{account.name}}",
+        "transactionsInvolving": "Transaktioner som berör {{account.name}}",
+        "participated": "Deltog",
+        "settleUp": "Jämna ut",
+        "settlement": {
+            "transactionName": "Utjämning",
+            "title": "Jämna ut saldot för den här gruppen",
+            "whoPaysWhom": "{{from}} betalar {{to}} {{money}}",
+            "settleButton": "Reglera"
+        },
+        "deleteConfirm": "Bekräfta borttagning av {{accountType}}",
+        "deleteConfirmBody": "Vill du verkligen ta bort {{accountType}} ”{{accountName}}”?",
+        "totalEventBalance": "Händelsens totalsumma"
+    },
+    "events": {
+        "list": {
+            "tabTitle": "{{groupName}} – händelser"
+        },
+        "createEvent": "Skapa händelse",
+        "noEvents": "Inga händelser",
+        "participants": "Deltagare: <strong>{{participants}}</strong>"
+    },
+    "profile": {
+        "index": {
+            "tabTitle": "Abrechnung – profil",
+            "pageTitle": "Profil",
+            "guestUserDisclaimer": "Du är gästanvändare i Abrechnung och får därför inte skapa nya grupper eller gruppinbjudningar.",
+            "registered": "Registrerad"
+        },
+        "settings": {
+            "tabTitle": "Abrechnung – inställningar",
+            "pageTitle": "Inställningar",
+            "info": "De här inställningarna lagras lokalt på enheten. Om du rensar webbläsarens lokala lagring återställs de.",
+            "theme": "Tema",
+            "darkMode": "Mörkt läge",
+            "themeSystemDefault": "Systemstandard",
+            "themeDarkMode": "Mörkt läge",
+            "themeLightMode": "Ljust läge",
+            "clearCache": "Rensa cache",
+            "confirmClearCache": "Det här rensar den lokala cachen. Dina inställningar (på den här sidan) återställs inte."
+        },
+        "changePassword": {
+            "tabTitle": "Abrechnung – ändra lösenord",
+            "pageTitle": "Ändra lösenord",
+            "success": "Lösenordet har ändrats",
+            "newPassword": "Nytt lösenord"
+        },
+        "changeEmail": {
+            "tabTitle": "Abrechnung – ändra e-postadress",
+            "pageTitle": "Ändra e-postadress",
+            "success": "Ändring av e-postadress begärd. Du får snart ett e-postmeddelande med en bekräftelselänk.",
+            "newEmail": "Ny e-postadress"
+        },
+        "sessions": {
+            "tabTitle": "Abrechnung – sessioner",
+            "header": "Inloggningssessioner",
+            "confirmDeleteSession": "Ta bort sessionen?",
+            "areYouSureToDelete": "Vill du verkligen ta bort sessionen ”{{sessionName}}”?",
+            "validUntil": "Giltig till {{datetime}}, ",
+            "lastSeenOn": "Senast sedd {{datetime}}"
+        }
+    },
+    "auth": {
+        "register": {
+            "title": "Registrera",
+            "tabTitle": "Abrechnung – registrera",
+            "header": "Registrera ett nytt konto",
+            "confirmButton": "Registrera",
+            "registrationSuccess": "Registreringen lyckades. Bekräfta din e-postadress innan du loggar in…",
+            "alreadyHasAccount": "Har du redan ett konto? Logga in"
+        },
+        "login": {
+            "tabTitle": "Abrechnung – logga in",
+            "header": "Logga in",
+            "loginSuccess": "Inloggning lyckades…",
+            "confirmButton": "Logga in",
+            "noAccountRegister": "Inget konto? Registrera dig",
+            "forgotPassword": "Glömt lösenordet?"
+        },
+        "recoverPassword": {
+            "tabTitle": "Abrechnung – återställ lösenord",
+            "header": "Återställ lösenord",
+            "body": "Ange din e-postadress. En återställningslänk skickas strax.",
+            "emailSent": "En återställningslänk har skickats till dig via e-post."
+        },
+        "confirmEmailChange": {
+            "tabTitle": "Abrechnung – bekräfta ändring av e-postadress",
+            "header": "Bekräfta din nya e-postadress",
+            "confirmSuccessful": "Bekräftelsen lyckades",
+            "clickHereToConfirm": "Klicka <1>här</1> för att bekräfta din nya e-postadress."
+        },
+        "confirmPasswordRecovery": {
+            "tabTitle": "Abrechnung – bekräfta lösenordsåterställning",
+            "header": "Bekräfta lösenordsåterställning",
+            "successfulLinkToLogin": "Lösenordet har återställts. <1>Logga in</1> med ditt nya lösenord."
+        },
+        "confirmRegistration": {
+            "tabTitle": "Abrechnung – bekräfta registrering",
+            "header": "Bekräfta registrering",
+            "confirmSuccessful": "Bekräftelsen lyckades",
+            "successfulLinkToLogin": "<1>Logga in</1> med dina inloggningsuppgifter.",
+            "clickHereToConfirm": "Klicka <1>här</1> för att bekräfta din registrering."
+        }
+    },
+    "languages": {
+        "en": "Engelska",
+        "de": "Tyska",
+        "es": "Spanska",
+        "ta": "Tamilska",
+        "uk": "Ukrainska",
+        "bg": "Bulgariska",
+        "ru": "Ryska",
+        "fr": "Franska",
+        "ar": "Arabiska",
+        "it": "Italienska",
+        "nl": "Nederländska"
+    }
+}
