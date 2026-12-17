@@ -92,7 +92,43 @@
         "log": {
             "tabTitle": "{{groupName}} - Actividad",
             "header": "Actividad del grupo",
-            "messageInfo": "por {{username}} el {{datetime}}"
+            "messageInfo": "por {{username}} el {{datetime}}",
+            "today": "Hoy",
+            "yesterday": "Ayer",
+            "empty": "Ninguna actividad aún",
+            "loadMore": "Cargar más",
+            "retry": "Reintentar",
+            "loadingFailed": "Ha fallado al cargar la actividad",
+            "categories": {
+                "transactions": "Transacciones",
+                "accounts": "Cuentas",
+                "events": "Eventos",
+                "members": "Miembros",
+                "group": "Grupo"
+            },
+            "entries": {
+                "group-created": "<actor>{{actor}}</actor> ha creado el grupo",
+                "group-updated": "<actor>{{actor}}</actor> ha actualizado los ajustes del grupo",
+                "invite-created": "<actor>{{actor}}</actor> ha creado un enlace de invitado",
+                "invite-deleted": "<actor>{{actor}}</actor> ha borrado un enlace de invitado",
+                "member-joined": "<actor>{{actor}}</actor> se ha unido al grupo",
+                "member-left": "<actor>{{actor}}</actor> ha abandonado el grupo",
+                "owner-granted": "<actor>{{actor}}</actor> ha hecho un propietario <affected>{{affected}}</affected>",
+                "owner-revoked": "<actor>{{actor}}</actor> ha revocado permisos de propietario de <affected>{{affected}}</affected>",
+                "write-granted": "<actor>{{actor}}</actor> ha dado <affected>{{affected}}</affected> permisos de escritura",
+                "write-revoked": "<actor>{{actor}}</actor> ha revocado permisos de escritura de <affected>{{affected}}</affected>",
+                "transaction-created": "<actor>{{actor}}</actor> ha creado la transación <target>{{target}}</target>",
+                "transaction-updated": "<actor>{{actor}}</actor> ha actualizado la transacción <target>{{target}}</target>",
+                "transaction-deleted": "<actor>{{actor}}</actor> ha eliminado la transacción <target>{{target}}</target>",
+                "account-created": "<actor>{{actor}}</actor> ha creado la cuenta <target>{{target}}</target>",
+                "account-updated": "<actor>{{actor}}</actor> ha actualizado la cuenta <target>{{target}}</target>",
+                "account-deleted": "<actor>{{actor}}</actor> ha eliminado la cuenta <target>{{target}}</target>",
+                "event-created": "<actor>{{actor}}</actor> ha creado el evento <target>{{target}}</target>",
+                "event-updated": "<actor>{{actor}}</actor> ha actualizado el evento <target>{{target}}</target>",
+                "event-deleted": "<actor>{{actor}}</actor> ha eliminado el evento <target>{{target}}</target>",
+                "legacy": "<actor>{{actor}}</actor>"
+            },
+            "resetFilter": "Restablecer filtro"
         },
         "memberList": {
             "tabTitle": "{{groupName}} - Miembros",
@@ -347,6 +383,9 @@
         "uk": "Ucraniano",
         "bg": "Búlgaro",
         "ru": "Ruso",
-        "fr": "Francés"
+        "fr": "Francés",
+        "ar": "Arábigo",
+        "it": "Italiano",
+        "nl": "Holandés"
     }
 }
