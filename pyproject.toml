@@ -100,7 +100,7 @@ exclude = ["tools/demo_deploy_webhook.py"]
 source = ["abrechnung"]
 
 [tool.bumpversion]
-current_version = "1.9.0"
+current_version = "1.10.0"
 commit = false
 files = [
     { filename = "abrechnung/__init__.py" },

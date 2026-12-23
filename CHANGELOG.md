@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-[Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.9.0...HEAD)
+[Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.0...HEAD)
+
+## 1.10.0 (2026-12-23)
+
+[Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.9.0...v1.10.0)
 
 - add Swedish translation
 - fix a security issue where the owned account of a group member could reference an account of another group, preventing that group from being deleted
