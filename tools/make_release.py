@@ -21,6 +21,8 @@ unreleased_changelog_template = """## Unreleased
 
 """
 
+RELEASE_FILES = ["CHANGELOG.md", "abrechnung/__init__.py", "debian/changelog", "pyproject.toml"]
+
 
 class Config(BaseModel):
     current_version: str
@@ -85,9 +87,31 @@ def _update_changelog(config: Config, dry_run: bool):
         )
 
 
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=repo_root, capture_output=True, text=True, check=True).stdout
+
+
+def _ensure_clean_worktree():
+    if _git("status", "--porcelain").strip():
+        raise SystemExit("Working tree is not clean, commit or stash your changes before making a release.")
+
+
+def _commit_and_tag(config: Config, dry_run: bool):
+    tag = f"v{config.new_version}"
+    message = f"chore: release {config.new_version}"
+    print(f"Committing release files with message '{message}' and creating tag {tag}")
+    if dry_run:
+        return
+    _git("add", *RELEASE_FILES)
+    _git("commit", "-m", message)
+    _git("tag", tag)
+
+
 def main(part: str, dry_run: bool):
     if dry_run:
         print("Performing a dry run ...")
+    else:
+        _ensure_clean_worktree()
 
     # print current then prompt for new API compatibility version ranges
     config = _get_bumpversion_config(part)
@@ -101,6 +125,7 @@ def main(part: str, dry_run: bool):
 
     _update_debian_changelog(pyproject, config, dry_run)
     _update_changelog(config, dry_run)
+    _commit_and_tag(config, dry_run)
 
 
 if __name__ == "__main__":
