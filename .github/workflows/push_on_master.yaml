@@ -61,7 +61,7 @@ jobs:
               with:
                   version: 12
             - name: Use Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 24
                   cache: "pnpm"
@@ -70,7 +70,7 @@ jobs:
 
             - name: Build API Image
               id: build-api-image
-              uses: redhat-actions/buildah-build@719e3c40d8af9790c23eca13f7daa339f2867034 # v3.1.0
+              uses: redhat-actions/buildah-build@fe349219661724c38ee6c7c550cf888f5516b32e # v3.2.0
               with:
                   squash: false
                   image: ${{ env.DOCKER_IMAGE_NAME_API }}
@@ -80,7 +80,7 @@ jobs:
 
             - name: Push API Image To quay.io
               id: push-to-quay-api
-              uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3.0.0
+              uses: redhat-actions/push-to-registry@8574edeb4472e7345a0730cd12948183718000d3 # v3.0.1
               with:
                   image: ${{ steps.build-api-image.outputs.image }}
                   tags: ${{ steps.build-api-image.outputs.tags }}
@@ -93,7 +93,7 @@ jobs:
 
             - name: Build Frontend Image
               id: build-frontend-image
-              uses: redhat-actions/buildah-build@719e3c40d8af9790c23eca13f7daa339f2867034 # v3.1.0
+              uses: redhat-actions/buildah-build@fe349219661724c38ee6c7c550cf888f5516b32e # v3.2.0
               with:
                   squash: false
                   image: ${{ env.DOCKER_IMAGE_NAME_FRONTEND }}
@@ -103,7 +103,7 @@ jobs:
 
             - name: Push Frontend Image To quay.io
               id: push-to-quay-frontend
-              uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3.0.0
+              uses: redhat-actions/push-to-registry@8574edeb4472e7345a0730cd12948183718000d3 # v3.0.1
               with:
                   image: ${{ steps.build-frontend-image.outputs.image }}
                   tags: ${{ steps.build-frontend-image.outputs.tags }}
@@ -135,7 +135,7 @@ jobs:
                   path: src/dist/apps/web
 
             - name: Install uv
-              uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+              uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
             - name: Build the packages
               working-directory: src
@@ -200,7 +200,7 @@ jobs:
               run: |
                   ls -lah artifacts
             - name: Attach to release
-              uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+              uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               with:
