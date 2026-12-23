@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from asyncpg import Pool
-from sftkit.error import AccessDenied, InvalidArgument
+from sftkit.error import AccessDenied, InvalidArgument, Unauthorized
 
 from abrechnung.application.groups import GroupService
 from abrechnung.application.users import UserService
@@ -161,3 +161,111 @@ async def test_confirm_unknown_tokens_are_rejected(user_service: UserService):
         await user_service.confirm_email_change(token=unknown_token)
     with pytest.raises(AccessDenied):
         await user_service.confirm_password_recovery(token=unknown_token, new_password="new-password")
+
+
+async def test_logged_out_token_is_rejected_even_if_other_sessions_expire(
+    user_service: UserService, db_pool: Pool, create_test_user: CreateTestUser
+):
+    user1, password1 = await create_test_user()
+    user2, password2 = await create_test_user()
+    _, session_id1, token1 = await user_service.login_user(
+        username=user1.username, password=password1, session_name="session 1"
+    )
+    _, session_id2, _ = await user_service.login_user(
+        username=user2.username, password=password2, session_name="session 2"
+    )
+    assert (await user_service.get_user_from_token(token=token1)).id == user1.id
+
+    await user_service.logout_user(user=user1, session_id=session_id1)
+    # a session of another user with an expiry date must not make revoked tokens valid again
+    await db_pool.execute("update session set valid_until = now() + interval '1 day' where id = $1", session_id2)
+    try:
+        with pytest.raises(Unauthorized):
+            await user_service.get_user_from_token(token=token1)
+    finally:
+        await db_pool.execute("update session set valid_until = null where id = $1", session_id2)
+
+
+async def test_expired_session_token_is_rejected(
+    user_service: UserService, db_pool: Pool, create_test_user: CreateTestUser
+):
+    user, password = await create_test_user()
+    _, session_id, token = await user_service.login_user(
+        username=user.username, password=password, session_name="session"
+    )
+
+    await db_pool.execute("update session set valid_until = now() + interval '1 day' where id = $1", session_id)
+    assert (await user_service.get_user_from_token(token=token)).id == user.id
+
+    await db_pool.execute("update session set valid_until = now() - interval '1 minute' where id = $1", session_id)
+    with pytest.raises(Unauthorized):
+        await user_service.get_user_from_token(token=token)
+
+
+async def test_token_of_deleted_user_is_rejected(
+    user_service: UserService, db_pool: Pool, create_test_user: CreateTestUser
+):
+    user, password = await create_test_user()
+    _, _, token = await user_service.login_user(username=user.username, password=password, session_name="session")
+    assert (await user_service.get_user_from_token(token=token)).id == user.id
+
+    await db_pool.execute("update usr set deleted = true where id = $1", user.id)
+    with pytest.raises(Unauthorized):
+        await user_service.get_user_from_token(token=token)
+
+
+async def test_password_recovery_for_unknown_email_does_not_reveal_anything(user_service: UserService, db_pool: Pool):
+    n_pending = await db_pool.fetchval("select count(*) from pending_password_recovery")
+    await user_service.request_password_recovery(email=f"{secrets.token_hex(16)}@something.com")
+    assert await db_pool.fetchval("select count(*) from pending_password_recovery") == n_pending
+
+
+async def test_login_with_unknown_user_fails(user_service: UserService):
+    with pytest.raises(InvalidArgument):
+        await user_service.login_user(username=secrets.token_hex(16), password="asdf1234", session_name="session")
+
+
+async def test_change_email_to_taken_address_is_rejected(
+    user_service: UserService, db_pool: Pool, create_test_user: CreateTestUser
+):
+    user1, pw1 = await create_test_user()
+    user2, _ = await create_test_user()
+
+    with pytest.raises(InvalidArgument):
+        await user_service.request_email_change(user=user1, email=user2.email, password=pw1)
+
+    # the address becomes taken between the request and the confirmation
+    new_email = f"{secrets.token_hex(16)}@something.com"
+    await user_service.request_email_change(user=user1, email=new_email, password=pw1)
+    await db_pool.execute("update usr set email = $2 where id = $1", user2.id, new_email)
+    confirmation_token = await db_pool.fetchval(
+        "select token from pending_email_change where user_id = $1 limit 1", user1.id
+    )
+    with pytest.raises(InvalidArgument):
+        await user_service.confirm_email_change(token=str(confirmation_token))
+    assert (await user_service.get_user(user_id=user1.id)).email == user1.email
+    await db_pool.execute("delete from pending_email_change where user_id = $1", user1.id)
+
+
+async def test_change_email_respects_allowed_domains(db_pool: Pool, create_test_user: CreateTestUser):
+    config = TEST_CONFIG.model_copy(deep=True)
+    config.registration.valid_email_domains = ["something.com"]
+    user_service = UserService(db_pool, config=config)
+    user, pw = await create_test_user()
+
+    with pytest.raises(AccessDenied):
+        await user_service.request_email_change(user=user, email=f"{secrets.token_hex(16)}@elsewhere.org", password=pw)
+    await user_service.request_email_change(user=user, email=f"{secrets.token_hex(16)}@something.com", password=pw)
+    await db_pool.execute("delete from pending_email_change where user_id = $1", user.id)
+
+
+async def test_register_with_differently_cased_email_domain_is_rejected(
+    user_service: UserService, create_test_user: CreateTestUser
+):
+    user, _ = await create_test_user()
+    local_part, domain = user.email.split("@")
+
+    with pytest.raises(InvalidArgument):
+        await user_service.register_user(
+            username=secrets.token_hex(16), email=f"{local_part}@{domain.upper()}", password="asdf1234"
+        )

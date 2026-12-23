@@ -169,7 +169,9 @@ async def test_file_upload(
             ],
         ),
     )
-    transaction: Transaction = await transaction_service.get_transaction(user=dummy_user, transaction_id=transaction_id)
+    transaction: Transaction = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=transaction_id
+    )
     assert len(transaction.files) == 1
 
     file_id = transaction.files[0].id
@@ -201,6 +203,8 @@ async def test_file_upload(
             split_mode=SplitMode.shares,
         ),
     )
-    transaction = await transaction_service.get_transaction(user=dummy_user, transaction_id=transaction_id)
+    transaction = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=transaction_id
+    )
     assert len(transaction.files) == 1
     assert transaction.files[0].deleted

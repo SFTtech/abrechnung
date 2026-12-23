@@ -1,4 +1,6 @@
+import secrets
 from datetime import datetime, timezone
+from functools import cached_property
 from typing import Optional
 
 import bcrypt
@@ -61,6 +63,10 @@ class UserService(Service[Config]):
         salt = bcrypt.gensalt()
         return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
+    @cached_property
+    def _dummy_password_hash(self) -> str:
+        return self._hash_password(secrets.token_hex(16))
+
     def _check_password(self, password: str, hashed_password: str) -> bool:
         return bcrypt.checkpw(password.encode("utf-8"), hashed_password.encode("utf-8"))
 
@@ -87,7 +93,10 @@ class UserService(Service[Config]):
         token_metadata = self.decode_jwt_payload(token)
 
         sess = await conn.fetchval(
-            "select id from session where id = $1 and user_id = $2 and valid_until is null or valid_until > now()",
+            "select s.id from session s join usr u on u.id = s.user_id "
+            "where s.id = $1 and s.user_id = $2 "
+            "   and (s.valid_until is null or s.valid_until > now()) "
+            "   and not u.deleted and not u.pending",
             token_metadata.session_id,
             token_metadata.user_id,
         )
@@ -123,6 +132,8 @@ class UserService(Service[Config]):
             username,
         )
         if user is None:
+            # take as long as for an existing user to not reveal which usernames exist
+            self._check_password(password, self._dummy_password_hash)
             raise InvalidArgument("Login failed")
 
         if not self._check_password(password, user["hashed_password"]):
@@ -205,9 +216,8 @@ class UserService(Service[Config]):
 
         requires_email_confirmation = self.require_email_confirmation and requires_email_confirmation
 
-        await _check_user_exists(conn=conn, username=username, email=email)
-
         email = self._validate_email_address(email)
+        await _check_user_exists(conn=conn, username=username, email=email)
 
         is_guest_user = False
         has_valid_email = self._validate_email_domain(email)
@@ -325,6 +335,11 @@ class UserService(Service[Config]):
             user.id,
         )
 
+    @staticmethod
+    async def _check_email_not_taken(*, conn: Connection, email: str):
+        if await conn.fetchval("select exists(select from usr where email = $1)", email):
+            raise InvalidArgument("A user with this email already exists")
+
     @with_db_transaction
     async def request_email_change(self, *, conn: Connection, user: User, password: str, email: str):
         try:
@@ -333,9 +348,16 @@ class UserService(Service[Config]):
         except EmailNotValidError as e:
             raise InvalidArgument(str(e)) from e
 
+        if not user.is_guest_user and not self._validate_email_domain(email):
+            raise AccessDenied(
+                f"Only users with emails out of the following domains are allowed: {self.valid_email_domains}"
+            )
+
         valid_pw = await self._verify_user_password(user.id, password)
         if not valid_pw:
             raise InvalidPassword
+
+        await self._check_email_not_taken(conn=conn, email=email)
 
         await conn.execute("delete from pending_email_change where user_id = $1", user.id)
         await conn.execute(
@@ -359,6 +381,9 @@ class UserService(Service[Config]):
         if valid_until is None or valid_until < datetime.now(tz=timezone.utc):
             raise AccessDenied("Invalid confirmation token")
 
+        # somebody else might have registered the address since the change was requested
+        await self._check_email_not_taken(conn=conn, email=row["new_email"])
+
         await conn.execute("delete from pending_email_change where user_id = $1", user_id)
         await conn.execute("update usr set email = $2 where id = $1", user_id, row["new_email"])
 
@@ -368,7 +393,8 @@ class UserService(Service[Config]):
     async def request_password_recovery(self, *, conn: Connection, email: str):
         user_id = await conn.fetchval("select id from usr where email = $1", email)
         if not user_id:
-            raise InvalidArgument("permission denied")
+            # do not reveal whether an account with this email exists
+            return
 
         await conn.execute("delete from pending_password_recovery where user_id = $1", user_id)
         await conn.execute(

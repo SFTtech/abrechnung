@@ -152,11 +152,14 @@ class GroupService(Service[Config]):
             raise AccessDenied("Invalid invite token")
 
         group = await conn.fetchrow(
-            "select id, add_user_account_on_join from grp where grp.id = $1",
+            "select id, add_user_account_on_join, archived from grp where grp.id = $1",
             invite["group_id"],
         )
         if not group:
             raise AccessDenied("Invalid invite token")
+
+        if group["archived"]:
+            raise AccessDenied("group is archived")
 
         user_is_already_member = await conn.fetchval(
             "select exists (select user_id from group_membership where user_id = $1 and group_id = $2)",
@@ -323,7 +326,7 @@ class GroupService(Service[Config]):
         )
 
     @with_db_transaction
-    @requires_group_permissions()
+    @requires_group_permissions(allow_archived=False)
     async def update_member_owned_account(
         self,
         *,
@@ -348,6 +351,15 @@ class GroupService(Service[Config]):
         if membership["owned_account_id"] == owned_account_id:  # no changes
             return
 
+        if owned_account_id is not None:
+            account_in_group = await conn.fetchval(
+                "select account_id from account_state_valid_at() where group_id = $1 and account_id = $2 and not deleted",
+                group_id,
+                owned_account_id,
+            )
+            if account_in_group is None:
+                raise InvalidArgument(f"account with id {owned_account_id} does not exist in this group")
+
         await conn.execute(
             "update group_membership gm set owned_account_id = $3 where gm.user_id = $1 and gm.group_id = $2",
             member_id,
@@ -356,7 +368,7 @@ class GroupService(Service[Config]):
         )
 
     @with_db_transaction
-    @requires_group_permissions(requires_owner=True)
+    @requires_group_permissions(requires_owner=True, allow_archived=True)
     async def delete_group(self, *, conn: Connection, user: User, group_id: int):
         n_members = await conn.fetchval(
             "select count(user_id) from group_membership gm where gm.group_id = $1",
@@ -516,7 +528,7 @@ class GroupService(Service[Config]):
         )
 
     @with_db_transaction
-    @requires_group_permissions(requires_owner=True)
+    @requires_group_permissions(requires_owner=True, allow_archived=True)
     @with_group_last_changed_update
     async def unarchive_group(self, *, conn: Connection, user: User, group_id: int):
         await conn.execute(

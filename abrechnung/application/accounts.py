@@ -49,17 +49,19 @@ class AccountService(Service[Config]):
     async def _check_account_permissions(
         conn: asyncpg.Connection,
         user: User,
+        group_id: int,
         account_id: int,
         can_write: bool = False,
         account_type: Optional[Union[str, list[str]]] = None,
-    ) -> tuple[int, str]:
-        """returns group id of the transaction"""
+    ) -> str:
+        """checks that the account exists in the given group and the user may access it, returns the account type"""
         result = await conn.fetchrow(
-            "select a.type, a.group_id, can_write, is_owner "
+            "select a.type, can_write, is_owner "
             "from group_membership gm join account a on gm.group_id = a.group_id and gm.user_id = $1 "
-            "where a.id = $2",
+            "where a.id = $2 and a.group_id = $3",
             user.id,
             account_id,
+            group_id,
         )
         if not result:
             raise InvalidArgument("account not found")
@@ -74,7 +76,7 @@ class AccountService(Service[Config]):
                     f"Transaction type {result['type']} does not match the expected type {type_check}"
                 )
 
-        return result["group_id"], result["type"]
+        return result["type"]
 
     @staticmethod
     async def _check_account_exists(conn: asyncpg.Connection, group_id: int, account_id: int) -> int:
@@ -106,10 +108,11 @@ class AccountService(Service[Config]):
 
     @with_db_connection
     @requires_group_permissions()
-    async def get_account(self, *, conn: Connection, user: User, account_id: int) -> Account:
-        await self._check_account_permissions(conn=conn, user=user, account_id=account_id)
+    async def get_account(self, *, conn: Connection, user: User, group_id: int, account_id: int) -> Account:
+        await self._check_account_permissions(conn=conn, user=user, group_id=group_id, account_id=account_id)
         row = await conn.fetchrow(
-            "select * from full_account_state_valid_at(now()) where id = $1",
+            "select * from full_account_state_valid_at(now()) where group_id = $1 and id = $2",
+            group_id,
             account_id,
         )
         if row["type"] == AccountType.clearing.value:
@@ -197,17 +200,19 @@ class AccountService(Service[Config]):
         return account_id
 
     @with_db_transaction
+    @requires_group_permissions(requires_write=True)
     @with_group_last_changed_update
     async def update_account(
         self,
         *,
         conn: Connection,
         user: User,
+        group_id: int,
         account_id: int,
         account: NewAccount,
     ):
-        group_id, account_type = await self._check_account_permissions(
-            conn=conn, user=user, account_id=account_id, can_write=True
+        account_type = await self._check_account_permissions(
+            conn=conn, user=user, group_id=group_id, account_id=account_id, can_write=True
         )
         if account.clearing_shares and account_type != AccountType.clearing.value:
             raise InvalidArgument(f"'{account_type}' accounts cannot have associated settlement distribution shares")
@@ -251,16 +256,18 @@ class AccountService(Service[Config]):
         await self._commit_revision(conn=conn, revision_id=revision_id)
 
     @with_db_transaction
+    @requires_group_permissions(requires_write=True)
     @with_group_last_changed_update
     async def delete_account(
         self,
         *,
         conn: Connection,
         user: User,
+        group_id: int,
         account_id: int,
     ):
-        group_id, account_type = await self._check_account_permissions(
-            conn=conn, user=user, account_id=account_id, can_write=True
+        account_type = await self._check_account_permissions(
+            conn=conn, user=user, group_id=group_id, account_id=account_id, can_write=True
         )
         row = await conn.fetchrow(
             "select id from account where id = $1",

@@ -5,7 +5,7 @@ from sftkit.database import Database, DatabaseConfig
 
 MIGRATION_PATH = Path(__file__).parent / "revisions"
 DB_CODE_PATH = Path(__file__).parent / "code"
-CURRENT_REVISION = "632547fd"
+CURRENT_REVISION = "a3f1c7d2"
 
 
 def get_database(config: DatabaseConfig) -> Database:

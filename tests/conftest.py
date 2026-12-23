@@ -246,7 +246,9 @@ async def create_test_purchase(transaction_service: TransactionService, dummy_us
                 split_mode=SplitMode.shares,
             ),
         )
-        transaction = await transaction_service.get_transaction(user=dummy_user, transaction_id=transaction_id)
+        transaction = await transaction_service.get_transaction(
+            user=dummy_user, group_id=group_id, transaction_id=transaction_id
+        )
         return transaction
 
     return _create
@@ -289,7 +291,9 @@ async def create_test_transfer(transaction_service: TransactionService, dummy_us
                 split_mode=SplitMode.shares,
             ),
         )
-        transaction = await transaction_service.get_transaction(user=dummy_user, transaction_id=transaction_id)
+        transaction = await transaction_service.get_transaction(
+            user=dummy_user, group_id=group_id, transaction_id=transaction_id
+        )
         return transaction
 
     return _create

@@ -5,7 +5,13 @@
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.9.0...HEAD)
 
 - add Swedish translation
-- show the "Your balance" in the transaction list also for transactions which only reach your account through clearing accounts
+- fix a security issue where the owned account of a group member could reference an account of another group, preventing that group from being deleted
+- fix the session validity check, which accepted revoked or expired sessions as soon as any session had an expiry date, and which accepted tokens of deleted or pending users
+- fix transactions and accounts being accessible through the URL of a different group: the group in the URL must now match the group of the transaction or account
+- reject updates of transaction positions that do not belong to the transaction being updated
+- do not reveal whether an email address or username is registered when requesting a password recovery or logging in
+- check the allowed email domains and already registered addresses when changing the email address, and compare email addresses in their normalized form on registration
+- enforce that archived groups are read-only in the backend as well: changes to archived groups are rejected, only owners can un-archive or delete them, and members can still leave them
 
 ## 1.9.0 (2026-11-14)
 
