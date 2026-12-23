@@ -32,7 +32,7 @@ async def get_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
     user_service: UserService = Depends(get_user_service),
 ):
-    user_id, session_id, access_token = await user_service.login_user(
+    user_id, _session_id, access_token = await user_service.login_user(
         username=form_data.username,
         password=form_data.password,
         session_name="foobar",  # TODO: FIXME
@@ -57,7 +57,7 @@ async def login(
     payload: LoginPayload,
     user_service: UserService = Depends(get_user_service),
 ):
-    user_id, session_id, access_token = await user_service.login_user(
+    user_id, _session_id, access_token = await user_service.login_user(
         username=payload.username,
         password=payload.password,
         session_name=payload.session_name,
@@ -172,7 +172,7 @@ async def change_password(
             old_password=payload.old_password,
         )
     except InvalidPassword as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 class ChangeEmailPayload(BaseModel):
@@ -198,7 +198,7 @@ async def change_email(
             password=payload.password,
         )
     except InvalidPassword as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 class ConfirmEmailChangePayload(BaseModel):
@@ -237,7 +237,7 @@ async def recover_password(
             email=payload.email,
         )
     except InvalidPassword as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 class ConfirmPasswordRecoveryPayload(BaseModel):
@@ -258,7 +258,7 @@ async def confirm_password_recovery(
     try:
         await user_service.confirm_password_recovery(token=payload.token, new_password=payload.new_password)
     except AccessDenied as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 class DeleteSessionPayload(BaseModel):

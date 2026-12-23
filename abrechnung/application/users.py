@@ -77,10 +77,10 @@ class UserService(Service[Config]):
             payload = jwt.decode(token, self.config.api.secret_key, algorithms=[ALGORITHM])
             try:
                 return TokenMetadata.model_validate(payload)
-            except:
-                raise Unauthorized("invalid access token")
-        except JWTError:
-            raise Unauthorized("invalid access token")
+            except Exception as exc:
+                raise Unauthorized("invalid access token") from exc
+        except JWTError as exc:
+            raise Unauthorized("invalid access token") from exc
 
     @with_db_transaction
     async def get_user_from_token(self, *, conn: Connection, token: str) -> User:
@@ -174,7 +174,7 @@ class UserService(Service[Config]):
             valid = validate_email(email)
             email = valid.normalized
         except EmailNotValidError as e:
-            raise InvalidArgument(str(e))
+            raise InvalidArgument(str(e)) from e
 
         return email
 
@@ -331,7 +331,7 @@ class UserService(Service[Config]):
             valid = validate_email(email)
             email = valid.normalized
         except EmailNotValidError as e:
-            raise InvalidArgument(str(e))
+            raise InvalidArgument(str(e)) from e
 
         valid_pw = await self._verify_user_password(user.id, password)
         if not valid_pw:

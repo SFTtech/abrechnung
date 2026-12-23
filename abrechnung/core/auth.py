@@ -38,7 +38,7 @@ async def create_group_log(
     conn: Connection,
     group_id: int,
     user: User,
-    type: str,
+    type: str,  # pylint: disable=redefined-builtin
     message: str | None = None,
     affected_user_id: int | None = None,
     transaction_id: int | None = None,
