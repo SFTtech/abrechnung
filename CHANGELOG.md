@@ -10,6 +10,8 @@
 - fix the session validity check, which accepted revoked or expired sessions as soon as any session had an expiry date, and which accepted tokens of deleted or pending users
 - fix transactions and accounts being accessible through the URL of a different group: the group in the URL must now match the group of the transaction or account
 - reject updates of transaction positions that do not belong to the transaction being updated
+- do not reveal whether an email address or username is registered when requesting a password recovery or logging in
+- check the allowed email domains and already registered addresses when changing the email address, and compare email addresses in their normalized form on registration
 
 ## 1.9.0 (2026-11-14)
 
