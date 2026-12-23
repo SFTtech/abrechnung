@@ -5,6 +5,7 @@
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.9.0...HEAD)
 
 - add Swedish translation
+- show the "Your balance" in the transaction list also for transactions which only reach your account through clearing accounts
 
 ## 1.9.0 (2026-11-14)
 

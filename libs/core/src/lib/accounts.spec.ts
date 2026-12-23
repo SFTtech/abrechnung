@@ -1,5 +1,10 @@
 import { Account, AccountBalanceMap, ClearingAccount, PersonalAccount, Transaction } from "@abrechnung/types";
-import { computeAccountBalances, computeGroupSettlement, computeRedirectedBalanceEffect } from "./accounts";
+import {
+    computeAccountBalances,
+    computeClearingFractions,
+    computeGroupSettlement,
+    computeRedirectedBalanceEffect,
+} from "./accounts";
 import { computeTransactionBalanceEffect } from "./transactions";
 
 const purchaseTemplate: Omit<Transaction, "id" | "debitor_shares" | "creditor_shares"> = {
@@ -500,55 +505,54 @@ describe("computeGroupSettlement", () => {
     });
 });
 
-describe("computeRedirectedBalanceEffect", () => {
-    const tx = (debitor_shares: Record<number, number>, creditor_shares: Record<number, number>): Transaction => ({
-        ...purchaseTemplate,
-        id: 1,
-        value: 100,
-        debitor_shares,
-        creditor_shares,
-    });
-    const clearing = (id: number, clearing_shares: Record<number, number>): ClearingAccount => ({
-        ...clearingAccountTemplate,
-        id,
-        clearing_shares,
-    });
-    const personal = (id: number): PersonalAccount => ({ ...personalAccountTemplate, id });
+const tx = (debitor_shares: Record<number, number>, creditor_shares: Record<number, number>): Transaction => ({
+    ...purchaseTemplate,
+    id: 1,
+    value: 100,
+    debitor_shares,
+    creditor_shares,
+});
+const clearing = (id: number, clearing_shares: Record<number, number>): ClearingAccount => ({
+    ...clearingAccountTemplate,
+    id,
+    clearing_shares,
+});
+const personal = (id: number): PersonalAccount => ({ ...personalAccountTemplate, id });
+const redirected = (t: Transaction, clearings: ClearingAccount[], accountId: number) =>
+    computeRedirectedBalanceEffect(computeTransactionBalanceEffect(t), computeClearingFractions(clearings, accountId));
 
+describe("computeRedirectedBalanceEffect", () => {
     it("includes amounts that only reach the account through a clearing account", () => {
-        const accounts: Account[] = [personal(1), personal(2), clearing(10, { 1: 1, 2: 3 })];
+        const clearings = [clearing(10, { 1: 1, 2: 3 })];
+        const accounts: Account[] = [personal(1), personal(2), ...clearings];
         const t = tx({ 10: 1 }, { 2: 1 });
-        const effect = computeTransactionBalanceEffect(t);
-        const result = computeRedirectedBalanceEffect(effect, [accounts[2] as ClearingAccount], 1);
+        const result = redirected(t, clearings, 1);
         expect(result).toBeCloseTo(-25);
         expect(result).toBeCloseTo(computeAccountBalances(accounts, [t])[1].balance);
     });
 
     it("adds explicit share and redirected share", () => {
-        const accounts: Account[] = [personal(1), personal(2), clearing(10, { 1: 1, 2: 1 })];
-        const t = tx({ 1: 1, 10: 1 }, { 2: 1 });
-        const effect = computeTransactionBalanceEffect(t);
-        expect(computeRedirectedBalanceEffect(effect, [accounts[2] as ClearingAccount], 1)).toBeCloseTo(-75);
+        expect(redirected(tx({ 1: 1, 10: 1 }, { 2: 1 }), [clearing(10, { 1: 1, 2: 1 })], 1)).toBeCloseTo(-75);
     });
 
     it("follows nested clearing accounts", () => {
-        const accounts: Account[] = [personal(1), personal(2), clearing(10, { 11: 1 }), clearing(11, { 1: 1, 2: 1 })];
-        const t = tx({ 10: 1 }, { 2: 1 });
-        const effect = computeTransactionBalanceEffect(t);
-        const clearings = [accounts[2], accounts[3]] as ClearingAccount[];
-        expect(computeRedirectedBalanceEffect(effect, clearings, 1)).toBeCloseTo(-50);
+        const clearings = [clearing(10, { 11: 1 }), clearing(11, { 1: 1, 2: 1 })];
+        expect(redirected(tx({ 10: 1 }, { 2: 1 }), clearings, 1)).toBeCloseTo(-50);
     });
 
     it("returns undefined when the transaction does not reach the account", () => {
-        const t = tx({ 3: 1 }, { 3: 1 });
-        const effect = computeTransactionBalanceEffect(t);
-        expect(computeRedirectedBalanceEffect(effect, [clearing(10, { 2: 1 })], 1)).toBeUndefined();
+        expect(redirected(tx({ 3: 1 }, { 3: 1 }), [clearing(10, { 2: 1 })], 1)).toBeUndefined();
     });
 
     it("terminates on clearing cycles", () => {
-        const t = tx({ 10: 1 }, { 2: 1 });
-        const effect = computeTransactionBalanceEffect(t);
         const clearings = [clearing(10, { 11: 1 }), clearing(11, { 10: 1 })];
-        expect(computeRedirectedBalanceEffect(effect, clearings, 1)).toBeUndefined();
+        expect(redirected(tx({ 10: 1 }, { 2: 1 }), clearings, 1)).toBeUndefined();
+    });
+
+    it("only contains accounts that reach the target account in the fractions", () => {
+        const fractions = computeClearingFractions([clearing(10, { 1: 1, 2: 3 }), clearing(11, { 2: 1 })], 1);
+        expect(fractions.get(1)).toBe(1);
+        expect(fractions.get(10)).toBeCloseTo(0.25);
+        expect(fractions.has(11)).toBe(false);
     });
 });

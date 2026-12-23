@@ -2,12 +2,7 @@ import { ListItemLink } from "@/components/style/ListItemLink";
 import { CurrencyDisplay } from "@/components";
 import { useFormatDatetime } from "@/hooks";
 import { useAppSelector } from "@/store";
-import {
-    selectTransactionBalanceEffect,
-    useGroupAccounts,
-    useGroupCurrencyIdentifier,
-    useTransaction,
-} from "@abrechnung/redux";
+import { selectTransactionBalanceEffect, useGroupCurrencyIdentifier, useTransaction } from "@abrechnung/redux";
 import { computeRedirectedBalanceEffect } from "@abrechnung/core";
 import { Chip, Divider, ListItemAvatar, ListItemText, Stack, Typography } from "@mui/material";
 import * as React from "react";
@@ -17,17 +12,18 @@ import { TransactionIcon, TransactionPaidBy } from "@/components";
 interface Props {
     groupId: number;
     transactionId: number;
-    ownedAccountId: number | null;
+    // share of each account that ends up on the user's own account, see computeClearingFractions.
+    // undefined if the user has no own account in this group
+    clearingFractions: Map<number, number> | undefined;
     style?: React.CSSProperties;
 }
 
-export const TransactionListItem: React.FC<Props> = ({ groupId, ownedAccountId, transactionId, style }) => {
+export const TransactionListItem: React.FC<Props> = ({ groupId, clearingFractions, transactionId, style }) => {
     const { t } = useTranslation();
     const transaction = useTransaction(groupId, transactionId);
     const balanceEffect = useAppSelector((state) => selectTransactionBalanceEffect(state, groupId, transactionId));
     const groupCurrencyIdentifier = useGroupCurrencyIdentifier(groupId);
     const formatDatetime = useFormatDatetime();
-    const clearingAccounts = useGroupAccounts(groupId, "clearing");
     if (transaction === undefined || groupCurrencyIdentifier === undefined) {
         // TODO: HACKY WORKAROUND
         // when switching between groups which are already loaded into the redux store we will land on the transaction list page
@@ -42,7 +38,7 @@ export const TransactionListItem: React.FC<Props> = ({ groupId, ownedAccountId, 
     }
 
     const ownAccountBalance =
-        ownedAccountId != null ? computeRedirectedBalanceEffect(balanceEffect, clearingAccounts, ownedAccountId) : undefined;
+        clearingFractions !== undefined ? computeRedirectedBalanceEffect(balanceEffect, clearingFractions) : undefined;
 
     const valueInGroupCurrency = (() => {
         if (groupCurrencyIdentifier === transaction.currency_identifier) {
