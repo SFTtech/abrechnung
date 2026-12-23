@@ -24,7 +24,7 @@ check-format-frontend:
 lint: pylint typecheck ruff
 
 pylint:
-    uv run pylint ./**/*.py
+    uv run pylint abrechnung tests tools docker docs
 
 ruff:
     uv run ruff check

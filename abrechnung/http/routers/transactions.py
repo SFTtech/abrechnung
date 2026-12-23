@@ -45,11 +45,11 @@ async def list_transactions(
     if transaction_ids:
         try:
             forced_transaction_ids = [int(x) for x in transaction_ids.split(",")]
-        except ValueError:
+        except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Invalid query param 'transaction_ids', must be a comma separated list of integers",
-            )
+            ) from exc
 
     return await transaction_service.list_transactions(
         user=user,

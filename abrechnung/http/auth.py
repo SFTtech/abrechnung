@@ -22,12 +22,12 @@ async def get_current_user(
 ) -> User:
     try:
         return await user_service.get_user_from_token(token=token)
-    except AccessDenied:
+    except AccessDenied as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from exc
 
 
 async def get_current_session_id(
