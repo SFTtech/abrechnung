@@ -13,7 +13,12 @@ async def check_group_permissions(
     user: User,
     is_owner: bool = False,
     can_write: bool = False,
+    allow_archived: bool = True,
 ) -> GroupMember:
+    """
+    Checks that the user is a member of the group and has the requested permissions.
+    Unless `allow_archived` is set, the check also fails if the group is archived, i.e. read-only.
+    """
     membership = await conn.fetch_maybe_one(
         GroupMember,
         "select g.*, u.username from group_membership g "
@@ -30,6 +35,9 @@ async def check_group_permissions(
 
     if is_owner and not membership.is_owner:
         raise AccessDenied("owner access to group denied")
+
+    if not allow_archived and await conn.fetchval("select archived from grp where id = $1", group_id):
+        raise AccessDenied("group is archived")
 
     return membership
 
