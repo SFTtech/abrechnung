@@ -78,17 +78,19 @@ class TransactionService(Service[Config]):
     async def _check_transaction_permissions(
         conn: asyncpg.Connection,
         user: User,
+        group_id: int,
         transaction_id: int,
         can_write: bool = False,
         transaction_type: Union[TransactionType, list[TransactionType]] | None = None,
-    ) -> int:
-        """returns group id of the transaction"""
+    ) -> None:
+        """checks that the transaction exists in the given group and the user may access it"""
         result = await conn.fetchrow(
-            "select t.type, t.group_id, can_write, is_owner "
+            "select t.type, can_write, is_owner "
             "from group_membership gm join transaction t on gm.group_id = t.group_id and gm.user_id = $1 "
-            "where t.id = $2",
+            "where t.id = $2 and t.group_id = $3",
             user.id,
             transaction_id,
+            group_id,
         )
         if not result:
             raise InvalidArgument("user is not a member of this group")
@@ -102,8 +104,6 @@ class TransactionService(Service[Config]):
                 raise InvalidArgument(
                     f"Transaction type {result['type']} does not match the expected type {type_check}"
                 )
-
-        return result["group_id"]
 
     @with_db_transaction
     @requires_group_permissions()
@@ -141,10 +141,13 @@ class TransactionService(Service[Config]):
         return transactions
 
     @with_db_transaction
+    @requires_group_permissions()
     async def get_transaction_history(
-        self, *, conn: Connection, user: User, transaction_id: int
+        self, *, conn: Connection, user: User, group_id: int, transaction_id: int
     ) -> list[TransactionHistory]:
-        group_id = await self._check_transaction_permissions(conn=conn, user=user, transaction_id=transaction_id)
+        await self._check_transaction_permissions(
+            conn=conn, user=user, group_id=group_id, transaction_id=transaction_id
+        )
         history = await conn.fetch_many(
             TransactionHistory,
             "select revision_id, created_at as changed_at, user_id as changed_by  "
@@ -155,8 +158,11 @@ class TransactionService(Service[Config]):
         return history
 
     @with_db_transaction
-    async def get_transaction(self, *, conn: Connection, user: User, transaction_id: int) -> Transaction:
-        group_id = await self._check_transaction_permissions(conn=conn, user=user, transaction_id=transaction_id)
+    @requires_group_permissions()
+    async def get_transaction(self, *, conn: Connection, user: User, group_id: int, transaction_id: int) -> Transaction:
+        await self._check_transaction_permissions(
+            conn=conn, user=user, group_id=group_id, transaction_id=transaction_id
+        )
         transaction = await conn.fetch_one(
             Transaction,
             "select * from full_transaction_state_valid_at(now()) where group_id = $1 and id = $2",
@@ -541,12 +547,14 @@ class TransactionService(Service[Config]):
         *,
         conn: Connection,
         user: User,
+        group_id: int,
         transaction_id: int,
         transaction: UpdateTransaction,
     ):
-        group_id = await self._check_transaction_permissions(
+        await self._check_transaction_permissions(
             conn=conn,
             user=user,
+            group_id=group_id,
             transaction_id=transaction_id,
             can_write=True,
             transaction_type=transaction.type,
@@ -656,6 +664,7 @@ class TransactionService(Service[Config]):
         await self._update_transaction(
             conn=conn,
             user=user,
+            group_id=group_id,
             transaction_id=transaction_id,
             transaction=transaction,
         )
@@ -676,12 +685,14 @@ class TransactionService(Service[Config]):
         *,
         conn: Connection,
         user: User,
+        group_id: int,
         transaction_id: int,
         positions: list[TransactionPosition],
     ):
-        group_id = await self._check_transaction_permissions(
+        await self._check_transaction_permissions(
             conn=conn,
             user=user,
+            group_id=group_id,
             transaction_id=transaction_id,
             can_write=True,
             transaction_type=TransactionType.purchase,
@@ -701,10 +712,11 @@ class TransactionService(Service[Config]):
     @with_db_transaction
     @requires_group_permissions(requires_write=True)
     @with_group_last_changed_update
-    async def delete_transaction(self, *, conn: Connection, user: User, transaction_id: int):
-        group_id = await self._check_transaction_permissions(
+    async def delete_transaction(self, *, conn: Connection, user: User, group_id: int, transaction_id: int):
+        await self._check_transaction_permissions(
             conn=conn,
             user=user,
+            group_id=group_id,
             transaction_id=transaction_id,
             can_write=True,
         )

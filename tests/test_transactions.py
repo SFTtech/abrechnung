@@ -1,10 +1,15 @@
 # pylint: disable=missing-kwoa,unexpected-keyword-arg
+import secrets
 from datetime import date, datetime
 
 import pytest
+from asyncpg import Pool
+from sftkit.error import InvalidArgument
 
 from abrechnung.application.accounts import AccountService
+from abrechnung.application.groups import GroupService
 from abrechnung.application.transactions import TransactionService
+from abrechnung.domain.accounts import AccountType, NewAccount
 from abrechnung.domain.groups import Group
 from abrechnung.domain.transactions import (
     NewTransaction,
@@ -17,7 +22,7 @@ from abrechnung.domain.transactions import (
 )
 from abrechnung.domain.users import User
 
-from .conftest import CreateTestAccount, CreateTestPurchase
+from .conftest import CreateTestAccount, CreateTestPurchase, CreateTestUser
 
 
 async def test_list_transactions(
@@ -115,6 +120,7 @@ async def test_update_transaction(
 
     t: Transaction = await transaction_service.get_transaction(
         user=dummy_user,
+        group_id=dummy_group.id,
         transaction_id=transaction_id,
     )
     assert t.value == 200.0
@@ -140,7 +146,9 @@ async def test_update_transaction(
             split_mode=SplitMode.shares,
         ),
     )
-    t = await transaction_service.get_transaction(user=dummy_user, transaction_id=transaction_id)
+    t = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=transaction_id
+    )
     assert t.value == 100.0
     assert t.description == "foobar"
     assert t.currency_identifier == "EUR"
@@ -206,7 +214,7 @@ async def test_account_deletion(
         )
 
     with pytest.raises(Exception):
-        await account_service.delete_account(user=dummy_user, account_id=account2.id)
+        await account_service.delete_account(user=dummy_user, group_id=dummy_group.id, account_id=account2.id)
 
     await transaction_service.update_transaction(
         user=dummy_user,
@@ -267,7 +275,9 @@ async def test_purchase_items(
             ],
         ),
     )
-    t = await transaction_service.get_transaction(user=dummy_user, transaction_id=transaction_id)
+    t = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=transaction_id
+    )
     assert t.positions is not None
     assert len(t.positions) == 1
     position_id = t.positions[0].id
@@ -300,7 +310,135 @@ async def test_purchase_items(
         ),
     )
 
-    t = await transaction_service.get_transaction(user=dummy_user, transaction_id=transaction_id)
+    t = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=transaction_id
+    )
     assert t.positions is not None
     assert len(t.positions) == 1
     assert account2.id in t.positions[0].usages
+
+
+async def test_transactions_and_accounts_are_scoped_to_the_requested_group(
+    group_service: GroupService,
+    account_service: AccountService,
+    transaction_service: TransactionService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+    create_test_account: CreateTestAccount,
+    create_test_purchase: CreateTestPurchase,
+    db_pool: Pool,
+):
+    """a user who can write in two groups must not be able to address one group's objects via the other group"""
+    other_user, _ = await create_test_user()
+    await db_pool.execute(
+        "insert into group_membership (group_id, user_id, can_write) values ($1, $2, true)",
+        dummy_group.id,
+        other_user.id,
+    )
+    other_group_id = await group_service.create_group(
+        user=other_user,
+        name=secrets.token_hex(16),
+        description="description",
+        currency_identifier="EUR",
+        terms="terms",
+        add_user_account_on_join=False,
+    )
+    account = await create_test_account(dummy_group.id)
+    transaction = await create_test_purchase(
+        group_id=dummy_group.id, value=10.0, creditor_id=account.id, debitor_shares={account.id: 1.0}
+    )
+    update = UpdateTransaction(
+        type=transaction.type,
+        name="leaked name",
+        description="",
+        currency_identifier="EUR",
+        currency_conversion_rate=1.0,
+        value=10.0,
+        creditor_shares={account.id: 1.0},
+        debitor_shares={account.id: 1.0},
+        billed_at=transaction.billed_at,
+        split_mode=transaction.split_mode,
+    )
+    account_update = NewAccount(type=AccountType.personal, name="renamed", description="")
+
+    with pytest.raises(InvalidArgument):
+        await transaction_service.get_transaction(
+            user=other_user, group_id=other_group_id, transaction_id=transaction.id
+        )
+    with pytest.raises(InvalidArgument):
+        await transaction_service.get_transaction_history(
+            user=other_user, group_id=other_group_id, transaction_id=transaction.id
+        )
+    with pytest.raises(InvalidArgument):
+        await transaction_service.update_transaction(
+            user=other_user, group_id=other_group_id, transaction_id=transaction.id, transaction=update
+        )
+    with pytest.raises(InvalidArgument):
+        await transaction_service.update_transaction_positions(
+            user=other_user, group_id=other_group_id, transaction_id=transaction.id, positions=[]
+        )
+    with pytest.raises(InvalidArgument):
+        await transaction_service.delete_transaction(
+            user=other_user, group_id=other_group_id, transaction_id=transaction.id
+        )
+    with pytest.raises(InvalidArgument):
+        await account_service.get_account(user=other_user, group_id=other_group_id, account_id=account.id)
+    with pytest.raises(InvalidArgument):
+        await account_service.update_account(
+            user=other_user, group_id=other_group_id, account_id=account.id, account=account_update
+        )
+    with pytest.raises(InvalidArgument):
+        await account_service.delete_account(user=other_user, group_id=other_group_id, account_id=account.id)
+
+    # nothing leaked into the other group's log and the objects are untouched
+    assert await group_service.list_log(user=other_user, group_id=other_group_id, types=["transaction-updated"]) == []
+    unchanged = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=transaction.id
+    )
+    assert unchanged.name == transaction.name
+
+    # the same calls work when addressing the correct group
+    await transaction_service.update_transaction(
+        user=other_user, group_id=dummy_group.id, transaction_id=transaction.id, transaction=update
+    )
+    await account_service.update_account(
+        user=other_user, group_id=dummy_group.id, account_id=account.id, account=account_update
+    )
+
+
+async def test_group_last_changed_is_not_touched_without_membership(
+    group_service: GroupService,
+    account_service: AccountService,
+    dummy_group: Group,
+    create_test_user: CreateTestUser,
+    db_pool: Pool,
+):
+    outsider, _ = await create_test_user()
+    outsider_group_id = await group_service.create_group(
+        user=outsider,
+        name=secrets.token_hex(16),
+        description="description",
+        currency_identifier="EUR",
+        terms="terms",
+        add_user_account_on_join=False,
+    )
+    own_account_id = await account_service.create_account(
+        user=outsider,
+        group_id=outsider_group_id,
+        account=NewAccount(type=AccountType.personal, name="acc", description=""),
+    )
+    last_changed = await db_pool.fetchval("select last_changed from grp where id = $1", dummy_group.id)
+
+    # addressing a group the user is not a member of must not touch that group
+    with pytest.raises(InvalidArgument):
+        await account_service.update_account(
+            user=outsider,
+            group_id=dummy_group.id,
+            account_id=own_account_id,
+            account=NewAccount(type=AccountType.personal, name="renamed", description=""),
+        )
+    with pytest.raises(InvalidArgument):
+        await account_service.delete_account(user=outsider, group_id=dummy_group.id, account_id=own_account_id)
+
+    assert await db_pool.fetchval("select last_changed from grp where id = $1", dummy_group.id) == last_changed

@@ -36,7 +36,7 @@ async def test_absolute_split_purchase(
         split_mode=SplitMode.absolute,
     )
     tx_id = await transaction_service.create_transaction(user=dummy_user, group_id=dummy_group.id, transaction=tx)
-    result = await transaction_service.get_transaction(user=dummy_user, transaction_id=tx_id)
+    result = await transaction_service.get_transaction(user=dummy_user, group_id=dummy_group.id, transaction_id=tx_id)
     assert result.split_mode == SplitMode.absolute
 
 
@@ -108,7 +108,7 @@ async def test_percent_split_purchase(
         split_mode=SplitMode.percent,
     )
     tx_id = await transaction_service.create_transaction(user=dummy_user, group_id=dummy_group.id, transaction=tx)
-    result = await transaction_service.get_transaction(user=dummy_user, transaction_id=tx_id)
+    result = await transaction_service.get_transaction(user=dummy_user, group_id=dummy_group.id, transaction_id=tx_id)
     assert result.split_mode == SplitMode.percent
 
 
