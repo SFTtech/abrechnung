@@ -368,7 +368,7 @@ class GroupService(Service[Config]):
         )
 
     @with_db_transaction
-    @requires_group_permissions(requires_owner=True)
+    @requires_group_permissions(requires_owner=True, allow_archived=True)
     async def delete_group(self, *, conn: Connection, user: User, group_id: int):
         n_members = await conn.fetchval(
             "select count(user_id) from group_membership gm where gm.group_id = $1",

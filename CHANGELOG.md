@@ -12,7 +12,7 @@
 - reject updates of transaction positions that do not belong to the transaction being updated
 - do not reveal whether an email address or username is registered when requesting a password recovery or logging in
 - check the allowed email domains and already registered addresses when changing the email address, and compare email addresses in their normalized form on registration
-- enforce that archived groups are read-only in the backend as well: changes to archived groups are rejected, only owners can un-archive them, and members can still leave them
+- enforce that archived groups are read-only in the backend as well: changes to archived groups are rejected, only owners can un-archive or delete them, and members can still leave them
 
 ## 1.9.0 (2026-11-14)
 

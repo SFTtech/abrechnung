@@ -336,7 +336,6 @@ async def test_archived_group_is_read_only(
         group_service.update_group(
             user=dummy_user, group_id=gid, name="renamed", description="", add_user_account_on_join=False, terms=""
         ),
-        group_service.delete_group(user=dummy_user, group_id=gid),
         group_service.join_group(user=joiner, invite_token=str(invite.token)),
     ]
     for write in writes:
@@ -357,6 +356,31 @@ async def test_archived_group_is_read_only(
     await group_service.unarchive_group(user=dummy_user, group_id=gid)
     await account_service.create_account(user=dummy_user, group_id=gid, account=new_account)
     await group_service.join_group(user=joiner, invite_token=str(invite.token))
+
+
+async def test_archived_group_can_be_deleted_by_its_owner(
+    group_service: GroupService,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+):
+    other_user, _ = await create_test_user()
+    group_id = await group_service.create_group(
+        user=dummy_user,
+        name=secrets.token_hex(16),
+        description="description",
+        currency_identifier="EUR",
+        terms="terms",
+        add_user_account_on_join=False,
+    )
+    await group_service.archive_group(user=dummy_user, group_id=group_id)
+
+    # users outside of the group still cannot delete it
+    with pytest.raises(InvalidArgument):
+        await group_service.delete_group(user=other_user, group_id=group_id)
+
+    await group_service.delete_group(user=dummy_user, group_id=group_id)
+    with pytest.raises(InvalidArgument):
+        await group_service.get_group(user=dummy_user, group_id=group_id)
 
 
 async def test_group_log_is_structured_and_paginated(
