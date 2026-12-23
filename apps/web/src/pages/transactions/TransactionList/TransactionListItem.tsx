@@ -3,6 +3,7 @@ import { CurrencyDisplay } from "@/components";
 import { useFormatDatetime } from "@/hooks";
 import { useAppSelector } from "@/store";
 import { selectTransactionBalanceEffect, useGroupCurrencyIdentifier, useTransaction } from "@abrechnung/redux";
+import { computeRedirectedBalanceEffect } from "@abrechnung/core";
 import { Chip, Divider, ListItemAvatar, ListItemText, Stack, Typography } from "@mui/material";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -11,11 +12,13 @@ import { TransactionIcon, TransactionPaidBy } from "@/components";
 interface Props {
     groupId: number;
     transactionId: number;
-    ownedAccountId: number | null;
+    // share of each account that ends up on the user's own account, see computeClearingFractions.
+    // undefined if the user has no own account in this group
+    clearingFractions: Map<number, number> | undefined;
     style?: React.CSSProperties;
 }
 
-export const TransactionListItem: React.FC<Props> = ({ groupId, ownedAccountId, transactionId, style }) => {
+export const TransactionListItem: React.FC<Props> = ({ groupId, clearingFractions, transactionId, style }) => {
     const { t } = useTranslation();
     const transaction = useTransaction(groupId, transactionId);
     const balanceEffect = useAppSelector((state) => selectTransactionBalanceEffect(state, groupId, transactionId));
@@ -34,7 +37,8 @@ export const TransactionListItem: React.FC<Props> = ({ groupId, ownedAccountId, 
         return null;
     }
 
-    const ownAccountBalanceEffect = ownedAccountId != null ? balanceEffect[ownedAccountId] : undefined;
+    const ownAccountBalance =
+        clearingFractions !== undefined ? computeRedirectedBalanceEffect(balanceEffect, clearingFractions) : undefined;
 
     const valueInGroupCurrency = (() => {
         if (groupCurrencyIdentifier === transaction.currency_identifier) {
@@ -86,12 +90,12 @@ export const TransactionListItem: React.FC<Props> = ({ groupId, ownedAccountId, 
                                     />
                                 ))}
                             </div>
-                            {ownAccountBalanceEffect != null && (
+                            {ownAccountBalance != null && (
                                 <div>
                                     <span>{t("transactions.yourBalance")}&nbsp;</span>
                                     <Typography variant="body2" component="span">
                                         <CurrencyDisplay
-                                            amount={ownAccountBalanceEffect.total}
+                                            amount={ownAccountBalance}
                                             currencyIdentifier={groupCurrencyIdentifier}
                                             useColor={true}
                                         />

@@ -334,3 +334,69 @@ export const computeGroupSettlement = (balances: AccountBalanceMap): SettlementP
 
     return result.filter((planItem) => Math.round((planItem.paymentAmount + Number.EPSILON) * 100) / 100 !== 0);
 };
+
+// Fraction of an amount booked on each account that ends up on accountId once clearing accounts are resolved.
+// Only accounts that reach accountId at all are contained in the result (accountId itself maps to 1).
+// This does not depend on any transaction, so compute it once per account / clearing account change
+// and reuse it for every transaction via computeRedirectedBalanceEffect.
+export const computeClearingFractions = (
+    clearingAccounts: ClearingAccount[],
+    accountId: number
+): Map<number, number> => {
+    const sharesByClearingId = new Map<number, ClearingShares>();
+    for (const clearing of clearingAccounts) {
+        if (clearing.clearing_shares != null && Object.keys(clearing.clearing_shares).length > 0) {
+            sharesByClearingId.set(clearing.id, clearing.clearing_shares);
+        }
+    }
+    // fraction of an amount booked on `from` that ends up on accountId
+    const fractionReaching = (from: number, visiting: Set<number>): number => {
+        if (from === accountId) {
+            return 1;
+        }
+        const shares = sharesByClearingId.get(from);
+        // The backend rejects clearing cycles, but unsaved (wip) accounts in the frontend state may still contain
+        // one, so make sure we terminate.
+        if (shares === undefined || visiting.has(from)) {
+            return 0;
+        }
+        const totalShares = Object.values(shares).reduce((acc, curr) => acc + curr, 0);
+        if (totalShares === 0) {
+            return 0;
+        }
+        visiting.add(from);
+        let fraction = 0;
+        for (const [nextIdStr, share] of Object.entries(shares)) {
+            fraction += (share / totalShares) * fractionReaching(Number(nextIdStr), visiting);
+        }
+        visiting.delete(from);
+        return fraction;
+    };
+
+    const fractions = new Map<number, number>([[accountId, 1]]);
+    for (const clearingId of sharesByClearingId.keys()) {
+        const fraction = fractionReaching(clearingId, new Set<number>());
+        if (fraction !== 0) {
+            fractions.set(clearingId, fraction);
+        }
+    }
+    return fractions;
+};
+
+// Balance effect of one transaction on an account, including amounts that reach it only through clearing accounts.
+// `fractions` must come from computeClearingFractions for the account in question.
+// Returns undefined if the transaction does not reach the account at all.
+export const computeRedirectedBalanceEffect = (
+    balanceEffect: TransactionBalanceEffect,
+    fractions: Map<number, number>
+): number | undefined => {
+    let total: number | undefined = undefined;
+    for (const idStr of Object.keys(balanceEffect)) {
+        const id = Number(idStr);
+        const fraction = fractions.get(id);
+        if (fraction !== undefined) {
+            total = (total ?? 0) + balanceEffect[id].total * fraction;
+        }
+    }
+    return total;
+};

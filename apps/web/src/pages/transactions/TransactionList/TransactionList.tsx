@@ -5,7 +5,7 @@ import { PurchaseIcon, TransferIcon } from "@/components/style/AbrechnungIcons";
 import { useTitle } from "@/core/utils";
 import { useDownloadFile, useIsSmallScreen, useQueryState } from "@/hooks";
 import { selectTransactionSortMode, updateTransactionSortMode, useAppDispatch, useAppSelector } from "@/store";
-import { TransactionSortMode, transactionCsvDump } from "@abrechnung/core";
+import { TransactionSortMode, computeClearingFractions, transactionCsvDump } from "@abrechnung/core";
 import {
     createTransaction,
     selectTransactionBalanceEffects,
@@ -36,7 +36,7 @@ import {
     Stack,
     Tooltip,
 } from "@mui/material";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 import { TransactionListItem } from "./TransactionListItem";
@@ -215,6 +215,14 @@ export const TransactionList: React.FC<Props> = ({ groupId }) => {
 
     const downloadCsv = useDownloadCsv(groupId, transactions);
 
+    // which share of each clearing account ends up on our own account, independent of the transaction
+    const clearingAccounts = useGroupAccounts(groupId, "clearing");
+    const ownedAccountId = group?.owned_account_id ?? null;
+    const clearingFractions = useMemo(
+        () => (ownedAccountId != null ? computeClearingFractions(clearingAccounts, ownedAccountId) : undefined),
+        [clearingAccounts, ownedAccountId]
+    );
+
     const onCreatePurchase = () => {
         dispatch(createTransaction({ groupId, type: "purchase" }))
             .unwrap()
@@ -260,7 +268,7 @@ export const TransactionList: React.FC<Props> = ({ groupId }) => {
                                 <TransactionListItem
                                     key={transaction.id}
                                     groupId={groupId}
-                                    ownedAccountId={group.owned_account_id}
+                                    clearingFractions={clearingFractions}
                                     transactionId={transaction.id}
                                 />
                             ))
