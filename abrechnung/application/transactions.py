@@ -460,10 +460,19 @@ class TransactionService(Service[Config]):
         self,
         conn: asyncpg.Connection,
         group_id: int,
+        transaction_id: int,
         item_id: int,
         revision_id: int,
         position: TransactionPosition,
     ):
+        position_exists = await conn.fetchval(
+            "select exists (select from purchase_item where id = $1 and transaction_id = $2)",
+            item_id,
+            transaction_id,
+        )
+        if not position_exists:
+            raise InvalidArgument(f"position {item_id} does not exist in this transaction")
+
         await conn.execute(
             "insert into purchase_item_history(id, revision_id, name, price, communist_shares, deleted) "
             "values ($1, $2, $3, $4, $5, $6) on conflict (id, revision_id) do update "
@@ -529,6 +538,7 @@ class TransactionService(Service[Config]):
             await self._put_transaction_position(
                 conn=conn,
                 group_id=group_id,
+                transaction_id=transaction_id,
                 item_id=position.id,
                 revision_id=revision_id,
                 position=position,
@@ -627,6 +637,7 @@ class TransactionService(Service[Config]):
                 await self._put_transaction_position(
                     conn=conn,
                     group_id=group_id,
+                    transaction_id=transaction_id,
                     item_id=position.id,
                     revision_id=revision_id,
                     position=position,

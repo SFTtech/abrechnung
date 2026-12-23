@@ -442,3 +442,63 @@ async def test_group_last_changed_is_not_touched_without_membership(
         await account_service.delete_account(user=outsider, group_id=dummy_group.id, account_id=own_account_id)
 
     assert await db_pool.fetchval("select last_changed from grp where id = $1", dummy_group.id) == last_changed
+
+
+async def test_positions_of_other_transactions_cannot_be_modified(
+    transaction_service: TransactionService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_account: CreateTestAccount,
+    create_test_purchase: CreateTestPurchase,
+):
+    account = await create_test_account(group_id=dummy_group.id)
+    position = NewTransactionPosition(name="position", price=10.0, communist_shares=1.0, usages={})
+    victim = await create_test_purchase(
+        group_id=dummy_group.id,
+        value=10.0,
+        creditor_id=account.id,
+        debitor_shares={account.id: 1.0},
+        positions=[position],
+    )
+    other = await create_test_purchase(
+        group_id=dummy_group.id, value=10.0, creditor_id=account.id, debitor_shares={account.id: 1.0}
+    )
+    foreign_position = TransactionPosition(
+        id=victim.positions[0].id, name="changed", price=99.0, communist_shares=1.0, usages={}, deleted=True
+    )
+
+    with pytest.raises(InvalidArgument):
+        await transaction_service.update_transaction_positions(
+            user=dummy_user, group_id=dummy_group.id, transaction_id=other.id, positions=[foreign_position]
+        )
+    with pytest.raises(InvalidArgument):
+        await transaction_service.update_transaction(
+            user=dummy_user,
+            group_id=dummy_group.id,
+            transaction_id=other.id,
+            transaction=UpdateTransaction(
+                type=other.type,
+                name=other.name,
+                description="",
+                currency_identifier="EUR",
+                currency_conversion_rate=1.0,
+                value=10.0,
+                creditor_shares={account.id: 1.0},
+                debitor_shares={account.id: 1.0},
+                billed_at=other.billed_at,
+                split_mode=other.split_mode,
+                changed_positions=[foreign_position],
+            ),
+        )
+    with pytest.raises(InvalidArgument):
+        await transaction_service.update_transaction_positions(
+            user=dummy_user,
+            group_id=dummy_group.id,
+            transaction_id=other.id,
+            positions=[foreign_position.model_copy(update={"id": 999_999_999})],
+        )
+
+    unchanged = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=victim.id
+    )
+    assert unchanged.positions == victim.positions
