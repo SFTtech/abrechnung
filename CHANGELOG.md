@@ -5,7 +5,7 @@
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.9.0...HEAD)
 
 - add Swedish translation
-- show the "Your balance" in the transaction list also for transactions which only reach your account through clearing accounts
+- fix a security issue where the owned account of a group member could reference an account of another group, preventing that group from being deleted
 
 ## 1.9.0 (2026-11-14)
 

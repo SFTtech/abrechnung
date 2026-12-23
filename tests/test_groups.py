@@ -1,12 +1,15 @@
 import secrets
 from datetime import datetime, timedelta
 
+import asyncpg
 import pytest
 from asyncpg import Pool
 from sftkit.error import InvalidArgument
 
+from abrechnung.application.accounts import AccountService
 from abrechnung.application.groups import GroupService
 from abrechnung.application.transactions import TransactionService
+from abrechnung.domain.accounts import AccountType, NewAccount
 from abrechnung.domain.groups import Group, GroupInvite, GroupPreview
 from abrechnung.domain.transactions import UpdateTransaction
 from abrechnung.domain.users import User
@@ -164,6 +167,90 @@ async def test_delete_group_fails_multiple_members(
 
     with pytest.raises(InvalidArgument):
         await group_service.delete_group(user=dummy_user, group_id=group_id)
+
+
+async def test_owned_account_must_belong_to_group(
+    group_service: GroupService,
+    account_service: AccountService,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+):
+    attacker, _ = await create_test_user()
+    attacker_group_id = await group_service.create_group(
+        user=attacker,
+        name=secrets.token_hex(16),
+        description="description",
+        currency_identifier="EUR",
+        terms="terms",
+        add_user_account_on_join=False,
+    )
+    victim_group_id = await group_service.create_group(
+        user=dummy_user,
+        name=secrets.token_hex(16),
+        description="description",
+        currency_identifier="EUR",
+        terms="terms",
+        add_user_account_on_join=False,
+    )
+    new_account = NewAccount(type=AccountType.personal, name="acc", description="")
+    victim_account_id = await account_service.create_account(
+        user=dummy_user, group_id=victim_group_id, account=new_account
+    )
+    own_account_id = await account_service.create_account(
+        user=attacker, group_id=attacker_group_id, account=new_account
+    )
+
+    with pytest.raises(InvalidArgument):
+        await group_service.update_member_owned_account(
+            user=attacker, group_id=attacker_group_id, member_id=attacker.id, owned_account_id=victim_account_id
+        )
+    with pytest.raises(InvalidArgument):
+        await group_service.update_member_owned_account(
+            user=attacker, group_id=attacker_group_id, member_id=attacker.id, owned_account_id=999_999_999
+        )
+
+    await group_service.update_member_owned_account(
+        user=attacker, group_id=attacker_group_id, member_id=attacker.id, owned_account_id=own_account_id
+    )
+
+    # the victim can still delete their group
+    await group_service.delete_group(user=dummy_user, group_id=victim_group_id)
+
+
+async def test_owned_account_foreign_group_rejected_by_database(
+    group_service: GroupService,
+    dummy_user: User,
+    dummy_group: Group,
+    create_test_account: CreateTestAccount,
+    db_pool: Pool,
+):
+    other_group_id = await group_service.create_group(
+        user=dummy_user,
+        name=secrets.token_hex(16),
+        description="description",
+        currency_identifier="EUR",
+        terms="terms",
+        add_user_account_on_join=False,
+    )
+    foreign_account = await create_test_account(other_group_id)
+    own_account = await create_test_account(dummy_group.id)
+
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await db_pool.execute(
+            "update group_membership set owned_account_id = $1 where group_id = $2 and user_id = $3",
+            foreign_account.id,
+            dummy_group.id,
+            dummy_user.id,
+        )
+
+    await db_pool.execute(
+        "update group_membership set owned_account_id = $1 where group_id = $2 and user_id = $3",
+        own_account.id,
+        dummy_group.id,
+        dummy_user.id,
+    )
+    # deleting a group which has a member with an owned account still works
+    await group_service.delete_group(user=dummy_user, group_id=dummy_group.id)
 
 
 async def test_group_log_is_structured_and_paginated(

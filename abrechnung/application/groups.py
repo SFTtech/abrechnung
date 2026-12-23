@@ -348,6 +348,15 @@ class GroupService(Service[Config]):
         if membership["owned_account_id"] == owned_account_id:  # no changes
             return
 
+        if owned_account_id is not None:
+            account_in_group = await conn.fetchval(
+                "select account_id from account_state_valid_at() where group_id = $1 and account_id = $2 and not deleted",
+                group_id,
+                owned_account_id,
+            )
+            if account_in_group is None:
+                raise InvalidArgument(f"account with id {owned_account_id} does not exist in this group")
+
         await conn.execute(
             "update group_membership gm set owned_account_id = $3 where gm.user_id = $1 and gm.group_id = $2",
             member_id,
