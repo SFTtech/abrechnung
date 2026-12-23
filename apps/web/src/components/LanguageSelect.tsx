@@ -41,6 +41,7 @@ export const LanguageSelect: React.FC<LanguageSelectProps> = (props) => {
             <MenuItem value="ar-SA">{t("languages.ar")}</MenuItem>
             <MenuItem value="it-IT">{t("languages.it")}</MenuItem>
             <MenuItem value="nl-NL">{t("languages.nl")}</MenuItem>
+            <MenuItem value="sv-SE">{t("languages.sv")}</MenuItem>
         </Select>
     );
 };
