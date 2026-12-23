@@ -334,3 +334,49 @@ export const computeGroupSettlement = (balances: AccountBalanceMap): SettlementP
 
     return result.filter((planItem) => Math.round((planItem.paymentAmount + Number.EPSILON) * 100) / 100 !== 0);
 };
+
+// Balance effect of one transaction on accountId, including amounts that reach accountId only
+// through clearing accounts. Returns undefined if the transaction does not reach accountId at all.
+export const computeRedirectedBalanceEffect = (
+    balanceEffect: TransactionBalanceEffect,
+    clearingAccounts: ClearingAccount[],
+    accountId: number
+): number | undefined => {
+    const sharesByClearingId = new Map<number, ClearingShares>();
+    for (const clearing of clearingAccounts) {
+        if (clearing.clearing_shares != null && Object.keys(clearing.clearing_shares).length > 0) {
+            sharesByClearingId.set(clearing.id, clearing.clearing_shares);
+        }
+    }
+    // fraction of an amount booked on `from` that ends up on accountId
+    const fractionReaching = (from: number, visiting: Set<number>): number => {
+        if (from === accountId) {
+            return 1;
+        }
+        const shares = sharesByClearingId.get(from);
+        if (shares === undefined || visiting.has(from)) {
+            return 0; // not a clearing account with shares, or a clearing cycle (computeAccountBalances skips cycles too)
+        }
+        const totalShares = Object.values(shares).reduce((acc, curr) => acc + curr, 0);
+        if (totalShares === 0) {
+            return 0;
+        }
+        visiting.add(from);
+        let fraction = 0;
+        for (const [nextIdStr, share] of Object.entries(shares)) {
+            fraction += (share / totalShares) * fractionReaching(Number(nextIdStr), visiting);
+        }
+        visiting.delete(from);
+        return fraction;
+    };
+
+    let total: number | undefined = undefined;
+    for (const idStr of Object.keys(balanceEffect)) {
+        const id = Number(idStr);
+        const fraction = fractionReaching(id, new Set<number>());
+        if (fraction !== 0) {
+            total = (total ?? 0) + balanceEffect[id].total * fraction;
+        }
+    }
+    return total;
+};
