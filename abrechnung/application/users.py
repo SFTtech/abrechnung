@@ -87,7 +87,10 @@ class UserService(Service[Config]):
         token_metadata = self.decode_jwt_payload(token)
 
         sess = await conn.fetchval(
-            "select id from session where id = $1 and user_id = $2 and valid_until is null or valid_until > now()",
+            "select s.id from session s join usr u on u.id = s.user_id "
+            "where s.id = $1 and s.user_id = $2 "
+            "   and (s.valid_until is null or s.valid_until > now()) "
+            "   and not u.deleted and not u.pending",
             token_metadata.session_id,
             token_metadata.user_id,
         )

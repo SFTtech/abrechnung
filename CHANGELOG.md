@@ -6,6 +6,8 @@
 
 - add Swedish translation
 - fix a security issue where the owned account of a group member could reference an account of another group, preventing that group from being deleted
+- fix a security issue where the owned account of a group member could reference an account of another group, preventing that group from being deleted
+- fix the session validity check, which accepted revoked or expired sessions as soon as any session had an expiry date, and which accepted tokens of deleted or pending users
 
 ## 1.9.0 (2026-11-14)
 

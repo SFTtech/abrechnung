@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from asyncpg import Pool
-from sftkit.error import AccessDenied, InvalidArgument
+from sftkit.error import AccessDenied, InvalidArgument, Unauthorized
 
 from abrechnung.application.groups import GroupService
 from abrechnung.application.users import UserService
@@ -161,3 +161,54 @@ async def test_confirm_unknown_tokens_are_rejected(user_service: UserService):
         await user_service.confirm_email_change(token=unknown_token)
     with pytest.raises(AccessDenied):
         await user_service.confirm_password_recovery(token=unknown_token, new_password="new-password")
+
+
+async def test_logged_out_token_is_rejected_even_if_other_sessions_expire(
+    user_service: UserService, db_pool: Pool, create_test_user: CreateTestUser
+):
+    user1, password1 = await create_test_user()
+    user2, password2 = await create_test_user()
+    _, session_id1, token1 = await user_service.login_user(
+        username=user1.username, password=password1, session_name="session 1"
+    )
+    _, session_id2, _ = await user_service.login_user(
+        username=user2.username, password=password2, session_name="session 2"
+    )
+    assert (await user_service.get_user_from_token(token=token1)).id == user1.id
+
+    await user_service.logout_user(user=user1, session_id=session_id1)
+    # a session of another user with an expiry date must not make revoked tokens valid again
+    await db_pool.execute("update session set valid_until = now() + interval '1 day' where id = $1", session_id2)
+    try:
+        with pytest.raises(Unauthorized):
+            await user_service.get_user_from_token(token=token1)
+    finally:
+        await db_pool.execute("update session set valid_until = null where id = $1", session_id2)
+
+
+async def test_expired_session_token_is_rejected(
+    user_service: UserService, db_pool: Pool, create_test_user: CreateTestUser
+):
+    user, password = await create_test_user()
+    _, session_id, token = await user_service.login_user(
+        username=user.username, password=password, session_name="session"
+    )
+
+    await db_pool.execute("update session set valid_until = now() + interval '1 day' where id = $1", session_id)
+    assert (await user_service.get_user_from_token(token=token)).id == user.id
+
+    await db_pool.execute("update session set valid_until = now() - interval '1 minute' where id = $1", session_id)
+    with pytest.raises(Unauthorized):
+        await user_service.get_user_from_token(token=token)
+
+
+async def test_token_of_deleted_user_is_rejected(
+    user_service: UserService, db_pool: Pool, create_test_user: CreateTestUser
+):
+    user, password = await create_test_user()
+    _, _, token = await user_service.login_user(username=user.username, password=password, session_name="session")
+    assert (await user_service.get_user_from_token(token=token)).id == user.id
+
+    await db_pool.execute("update usr set deleted = true where id = $1", user.id)
+    with pytest.raises(Unauthorized):
+        await user_service.get_user_from_token(token=token)
