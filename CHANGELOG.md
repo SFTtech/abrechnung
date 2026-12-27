@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-[Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.0...HEAD)
+[Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.1...HEAD)
+
+## 1.10.1 (2026-12-27)
+
+[Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.0...v1.10.1)
 
 - fix a security issue where a group member whose write access was revoked could regain it by leaving and re-joining the group with an editor invite they had created earlier
 
