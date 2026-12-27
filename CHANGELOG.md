@@ -4,6 +4,8 @@
 
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.0...HEAD)
 
+- fix a security issue where a group member whose write access was revoked could regain it by leaving and re-joining the group with an editor invite they had created earlier
+
 ## 1.10.0 (2026-12-23)
 
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.9.0...v1.10.0)
