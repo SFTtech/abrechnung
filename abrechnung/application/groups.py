@@ -325,6 +325,14 @@ class GroupService(Service[Config]):
             is_owner,
         )
 
+        if not can_write:
+            # otherwise the invites would grant write access again once the member regains it
+            await conn.execute(
+                "update group_invite set join_as_editor = false where group_id = $1 and created_by = $2",
+                group_id,
+                member_id,
+            )
+
     @with_db_transaction
     @requires_group_permissions(allow_archived=False)
     async def update_member_owned_account(
@@ -391,6 +399,11 @@ class GroupService(Service[Config]):
         else:
             await conn.execute(
                 "delete from group_membership gm where gm.group_id = $1 and gm.user_id = $2",
+                group_id,
+                user.id,
+            )
+            await conn.execute(
+                "delete from group_invite where group_id = $1 and created_by = $2",
                 group_id,
                 user.id,
             )

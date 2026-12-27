@@ -476,3 +476,71 @@ async def test_group_log_member_left(
     # usernames stay resolvable after a user left the group
     assert logs[0].username == user2.username
     assert logs[0].affected_username == user2.username
+
+
+async def _invite_and_join(group_service: GroupService, group_id: int, inviter: User, user: User) -> str:
+    invite_id = await group_service.create_invite(
+        user=inviter,
+        group_id=group_id,
+        description="",
+        single_use=False,
+        join_as_editor=True,
+        valid_until=None,
+    )
+    invite = await group_service.get_invite(user=inviter, group_id=group_id, invite_id=invite_id)
+    assert invite.token is not None
+    await group_service.join_group(user=user, invite_token=invite.token)
+    return invite.token
+
+
+async def test_revoking_write_access_downgrades_invites_of_member(
+    group_service: GroupService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+):
+    gid = dummy_group.id
+    editor, _ = await create_test_user()
+    await _invite_and_join(group_service, gid, inviter=dummy_user, user=editor)
+    second_user, _ = await create_test_user()
+    token = await _invite_and_join(group_service, gid, inviter=editor, user=second_user)
+
+    await group_service.update_member_permissions(
+        user=dummy_user, group_id=gid, member_id=editor.id, can_write=False, is_owner=False
+    )
+
+    # the invite does not become an editor invite again when write access is granted again
+    await group_service.update_member_permissions(
+        user=dummy_user, group_id=gid, member_id=editor.id, can_write=True, is_owner=False
+    )
+    third_user, _ = await create_test_user()
+    await group_service.join_group(user=third_user, invite_token=token)
+    assert not (await group_service.get_member(user=dummy_user, group_id=gid, member_id=third_user.id)).can_write
+
+    # leaving deletes the invite, so it cannot be used to re-join either
+    await group_service.leave_group(user=editor, group_id=gid)
+    with pytest.raises(AccessDenied):
+        await group_service.join_group(user=editor, invite_token=token)
+
+
+async def test_leaving_group_deletes_invites_of_member(
+    group_service: GroupService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+):
+    gid = dummy_group.id
+    editor, _ = await create_test_user()
+    await _invite_and_join(group_service, gid, inviter=dummy_user, user=editor)
+    second_user, _ = await create_test_user()
+    token = await _invite_and_join(group_service, gid, inviter=editor, user=second_user)
+    assert (await group_service.get_member(user=dummy_user, group_id=gid, member_id=second_user.id)).can_write
+
+    await group_service.leave_group(user=editor, group_id=gid)
+
+    third_user, _ = await create_test_user()
+    with pytest.raises(AccessDenied):
+        await group_service.join_group(user=third_user, invite_token=token)
+    # only the invite of the owner is left
+    invites = await group_service.list_invites(user=dummy_user, group_id=gid)
+    assert [invite.created_by for invite in invites] == [dummy_user.id]
