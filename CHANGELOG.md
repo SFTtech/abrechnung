@@ -4,6 +4,8 @@
 
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.1...HEAD)
 
+- fix balances of transactions in a foreign currency that are split by amount
+
 ## 1.10.1 (2026-12-27)
 
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.0...v1.10.1)

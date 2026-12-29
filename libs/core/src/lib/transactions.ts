@@ -164,7 +164,7 @@ export const computeTransactionBalanceEffect = (transaction: Transaction): Trans
         let debitorShareAbsoluteValue = 0;
         if (totalDebitorShares !== 0) {
             if (transaction.split_mode === "absolute") {
-                debitorShareAbsoluteValue = debitorShare;
+                debitorShareAbsoluteValue = debitorShare * transaction.currency_conversion_rate;
             } else {
                 // split_mode is either "shares" or "percent" -> both are handled the same way
                 debitorShareAbsoluteValue = (remainingTransactionValue / totalDebitorShares) * debitorShare;

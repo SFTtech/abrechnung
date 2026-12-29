@@ -159,7 +159,7 @@ describe("computeTransactionBalanceEffect", () => {
 
     it("should compute the balance correctly for a transaction with split mode absolute", () => {
         const t = generateTransaction(0, "purchase", 100, { 1: 1 }, { 1: 32, 2: 44, 3: 24 });
-        t.split_mode = "percent";
+        t.split_mode = "absolute";
         const effect = computeTransactionBalanceEffect(t);
         const expectedEffect: TransactionBalanceEffect = {
             1: {
@@ -179,6 +179,29 @@ describe("computeTransactionBalanceEffect", () => {
                 commonDebitors: 24,
                 positions: 0,
                 total: -24,
+            },
+        };
+        expect(effect).toStrictEqual(expectedEffect);
+    });
+
+    it("should convert absolute shares of a transaction in a foreign currency", () => {
+        const t = generateTransaction(0, "purchase", 100, { 1: 1 }, { 1: 40, 2: 60 });
+        t.split_mode = "absolute";
+        t.currency_identifier = "USD";
+        t.currency_conversion_rate = 0.5;
+        const effect = computeTransactionBalanceEffect(t);
+        const expectedEffect: TransactionBalanceEffect = {
+            1: {
+                commonCreditors: 50,
+                commonDebitors: 20,
+                positions: 0,
+                total: 30,
+            },
+            2: {
+                commonCreditors: 0,
+                commonDebitors: 30,
+                positions: 0,
+                total: -30,
             },
         };
         expect(effect).toStrictEqual(expectedEffect);
