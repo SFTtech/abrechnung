@@ -165,6 +165,9 @@
             "dangerZone": "Danger zone",
             "ownedAccount": "This account is you",
             "ownedAccountHelp": "Account used as default for paying expenses and showing balance effects",
+            "noOwnedAccount": "None",
+            "ownedAccountTaken": "{{name}} (owned by {{username}})",
+            "ownedAccountUpdateError": "Could not change your account",
             "exportGroupJson": "Export Group"
         },
         "join": {

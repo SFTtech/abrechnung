@@ -128,6 +128,11 @@ class GroupService(Service[Config]):
             AccountType.personal.value,
         )
 
+    async def _check_account_is_selectable(self, conn: Connection, group_id: int, account_id: int) -> None:
+        selectable_accounts = await self._list_selectable_accounts(conn=conn, group_id=group_id)
+        if account_id not in {account.id for account in selectable_accounts}:
+            raise InvalidArgument("The selected account is not available anymore, please choose another one")
+
     async def _fetch_invite(self, conn: Connection, invite_token: str):
         return await conn.fetchrow(
             "select gi.id, gi.group_id, gi.created_by, gi.single_use, gi.join_as_editor, gi.description, "
@@ -174,9 +179,7 @@ class GroupService(Service[Config]):
             raise InvalidArgument("User is already a member of this group")
 
         if owned_account_id is not None:
-            selectable_accounts = await self._list_selectable_accounts(conn=conn, group_id=invite["group_id"])
-            if owned_account_id not in {account.id for account in selectable_accounts}:
-                raise InvalidArgument("The selected account is not available anymore, please choose another one")
+            await self._check_account_is_selectable(conn=conn, group_id=invite["group_id"], account_id=owned_account_id)
 
         await conn.execute(
             "insert into group_membership (user_id, group_id, invited_by, can_write, is_owner, owned_account_id) "
@@ -379,13 +382,7 @@ class GroupService(Service[Config]):
             return
 
         if owned_account_id is not None:
-            account_in_group = await conn.fetchval(
-                "select account_id from account_state_valid_at() where group_id = $1 and account_id = $2 and not deleted",
-                group_id,
-                owned_account_id,
-            )
-            if account_in_group is None:
-                raise InvalidArgument(f"account with id {owned_account_id} does not exist in this group")
+            await self._check_account_is_selectable(conn=conn, group_id=group_id, account_id=owned_account_id)
 
         await conn.execute(
             "update group_membership gm set owned_account_id = $3 where gm.user_id = $1 and gm.group_id = $2",

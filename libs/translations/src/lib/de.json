@@ -155,6 +155,9 @@
             "dangerZone": "Gefahrenzone",
             "ownedAccount": "Das ist ihr Konto",
             "ownedAccountHelp": "Konto wird standardmäßig genutzt zur Zahlung von Ausgaben und Anzeige vom Kontostand",
+            "noOwnedAccount": "Keines",
+            "ownedAccountTaken": "{{name}} (gehört {{username}})",
+            "ownedAccountUpdateError": "Ihr Konto konnte nicht geändert werden",
             "exportGroupJson": "Gruppe exportieren"
         },
         "join": {

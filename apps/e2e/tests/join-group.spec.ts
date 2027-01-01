@@ -97,6 +97,34 @@ test.describe("joining a group", () => {
         expect((await fetchJoinerMembership())?.owned_account_id).not.toBeNull();
     });
 
+    test("the own account can be changed and released in the group settings", async ({ page, request }) => {
+        const { headers, group, accounts, token, fetchJoinerMembership } = await createGroup(request, "join settings", [
+            "Anna",
+            "Ben",
+        ]);
+        const profile = (await (await request.get("/api/v1/profile", { headers })).json()) as { id: number };
+        const resp = await request.post(`/api/v1/groups/${group.id}/members/${profile.id}/owned-account`, {
+            headers,
+            data: { owned_account_id: accounts[0].id },
+        });
+        expect(resp.ok()).toBeTruthy();
+
+        await page.goto(`/invite/${token}`);
+        await page.getByRole("radio", { name: "Ben" }).check();
+        await page.getByRole("button", { name: "Join" }).click();
+        await expect(page).not.toHaveURL(/\/invite\//);
+
+        await page.goto(`/groups/${group.id}/detail`);
+        const select = page.getByRole("combobox", { name: /this account is you/i });
+        await expect(select).toHaveText("Ben");
+        await select.click();
+        await expect(page.getByRole("option", { name: "Anna (owned by e2e-user)" })).toBeDisabled();
+        await page.getByRole("option", { name: "None" }).click();
+
+        await expect(select).toHaveText("None");
+        await expect.poll(async () => (await fetchJoinerMembership())?.owned_account_id).toBeNull();
+    });
+
     test("joining without an account", async ({ page, request }) => {
         const { token, fetchJoinerMembership } = await createGroup(request, "join none", ["Anna"]);
         await page.goto(`/invite/${token}`);

@@ -419,3 +419,19 @@ set search_path = "$user", public;
 
 alter table transaction_history add constraint currency_conversion_fixed_for_group_currency
     check (check_transaction_currency_conversion_rate(id, currency_conversion_rate, currency_identifier));
+
+create or replace function check_owned_account_is_personal(
+    owned_account_id bigint
+) returns boolean as
+$$
+begin
+    return not exists (
+        select from account as a
+        where a.id = check_owned_account_is_personal.owned_account_id and a.type != 'personal'
+    );
+end
+$$ language plpgsql
+set search_path = "$user", public;
+
+alter table group_membership add constraint owned_account_is_personal
+    check (check_owned_account_is_personal(owned_account_id));

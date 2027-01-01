@@ -37,7 +37,11 @@ import { api } from "@/core/api";
 import { toast } from "react-toastify";
 import { Archive as ArchiveIcon, FileDownload, Logout as LogoutIcon } from "@mui/icons-material";
 import { GroupArchivedDisclaimer } from "@/components";
-import { useExportGroupJsonMutation, useUpdateMemberOwnedAccountMutation } from "@/core/generated/api";
+import {
+    useExportGroupJsonMutation,
+    useListMembersQuery,
+    useUpdateMemberOwnedAccountMutation,
+} from "@/core/generated/api";
 import { useDownloadFile } from "@/hooks";
 
 interface Props {
@@ -187,6 +191,9 @@ const GroupActions: React.FC<{ group: Group }> = ({ group }) => {
     );
 };
 
+/** select value for not owning any account, account ids are numbers */
+const NO_ACCOUNT = "none";
+
 const OwnedAccountSettings: React.FC<{ group: Group }> = ({ group }) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
@@ -197,6 +204,12 @@ const OwnedAccountSettings: React.FC<{ group: Group }> = ({ group }) => {
         excludeLocalOnly: true,
     });
     const [updateOwnedAccount] = useUpdateMemberOwnedAccountMutation();
+    const { data: members } = useListMembersQuery({ groupId: group.id });
+    const otherOwners = new Map(
+        members
+            ?.filter((member) => member.user_id !== currentUserId)
+            .map((member) => [member.owned_account_id, member.username])
+    );
 
     const onChange = (accountId: number | null) => {
         if (currentUserId == null) {
@@ -209,9 +222,14 @@ const OwnedAccountSettings: React.FC<{ group: Group }> = ({ group }) => {
             updateGroupMemberOwnedAccountPayload: {
                 owned_account_id: accountId,
             },
-        }).then(() => {
-            dispatch(fetchGroup({ groupId: group.id, api }));
-        });
+        })
+            .unwrap()
+            .then(() => {
+                dispatch(fetchGroup({ groupId: group.id, api }));
+            })
+            .catch((err: { data?: { message?: string } }) => {
+                toast.error(err.data?.message ?? t("groups.settings.ownedAccountUpdateError"));
+            });
     };
 
     return (
@@ -220,17 +238,23 @@ const OwnedAccountSettings: React.FC<{ group: Group }> = ({ group }) => {
                 <TextField
                     select
                     label={t("groups.settings.ownedAccount")}
-                    value={group.owned_account_id}
+                    value={group.owned_account_id ?? NO_ACCOUNT}
                     onChange={(evt) => {
-                        onChange(evt.target.value as unknown as number | null);
+                        onChange(evt.target.value === NO_ACCOUNT ? null : Number(evt.target.value));
                     }}
                     helperText={t("groups.settings.ownedAccountHelp")}
                 >
-                    {personalAccounts.map((acc) => (
-                        <MenuItem key={acc.id} value={acc.id}>
-                            {acc.name}
-                        </MenuItem>
-                    ))}
+                    <MenuItem value={NO_ACCOUNT}>{t("groups.settings.noOwnedAccount")}</MenuItem>
+                    {personalAccounts.map((acc) => {
+                        const owner = otherOwners.get(acc.id);
+                        return (
+                            <MenuItem key={acc.id} value={acc.id} disabled={owner !== undefined}>
+                                {owner === undefined
+                                    ? acc.name
+                                    : t("groups.settings.ownedAccountTaken", { name: acc.name, username: owner })}
+                            </MenuItem>
+                        );
+                    })}
                 </TextField>
             </Stack>
         </MobilePaper>
