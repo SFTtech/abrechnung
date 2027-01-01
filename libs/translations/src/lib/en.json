@@ -175,7 +175,12 @@
             "invitationDescription": "Invitation Description",
             "invitationValidUntil": "Invitation Valid Until",
             "invitationSingleUse": "Invitation Single Use",
-            "join": "Join"
+            "join": "Join",
+            "whichAccountIsYou": "Which account is you?",
+            "whichAccountIsYouHelp": "Your account is used to track what you paid and what you owe in this group. You can change this later in the group settings.",
+            "newAccount": "Create a new account for me",
+            "newAccountName": "Account name",
+            "noAccount": "I don't need an account"
         },
         "invites": {
             "tabTitle": "{{groupName}} - Invite Links",

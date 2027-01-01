@@ -164,7 +164,12 @@
             "invitationDescription": "Einladungsbeschreibung",
             "invitationValidUntil": "Einladung gültig bis",
             "invitationSingleUse": "Einladung nur einmalig",
-            "join": "Beitreten"
+            "join": "Beitreten",
+            "whichAccountIsYou": "Welches Konto gehört Ihnen?",
+            "whichAccountIsYouHelp": "Über Ihr Konto wird erfasst, was Sie in dieser Gruppe bezahlt haben und was Sie schulden. Sie können dies später in den Gruppeneinstellungen ändern.",
+            "newAccount": "Ein neues Konto für mich erstellen",
+            "newAccountName": "Kontoname",
+            "noAccount": "Ich brauche kein Konto"
         },
         "invites": {
             "tabTitle": "{{groupName}} - Einladungslinks",

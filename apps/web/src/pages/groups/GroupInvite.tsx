@@ -2,29 +2,37 @@ import { MobilePaper } from "@/components/style";
 import { Loading } from "@abrechnung/components";
 import { api } from "@/core/api";
 import { useTitle } from "@/core/utils";
+import { useFormatDatetime } from "@/hooks";
 import { GroupPreview, stringifyError } from "@abrechnung/api";
-import { Alert, Button, Grid, List, ListItem, ListItemText, Typography } from "@mui/material";
-import React, { useEffect, useState } from "react";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
-import { useAppDispatch } from "@/store";
-import { fetchGroups } from "@abrechnung/redux";
+import { useAppDispatch, useAppSelector } from "@/store";
+import { fetchGroups, selectProfile } from "@abrechnung/redux";
+import { AccountChoiceInput, accountChoiceToPayload, resolveAccountChoice } from "./accountChoice";
+import { JoinAccountSelect } from "./JoinAccountSelect";
 
 export const GroupInvite: React.FC = () => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
     const [group, setGroup] = useState<GroupPreview | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [joinError, setJoinError] = useState<string | null>(null);
+    const [isJoining, setIsJoining] = useState(false);
+    const [accountInput, setAccountInput] = useState<AccountChoiceInput>({});
+    const username = useAppSelector(selectProfile)?.username ?? "";
     const { inviteToken } = useParams();
     const navigate = useNavigate();
+    const formatDatetime = useFormatDatetime();
 
     useTitle(t("groups.join.tabTitle"));
 
-    useEffect(() => {
+    const loadPreview = useCallback(() => {
         if (!inviteToken) {
-            return;
+            return Promise.resolve();
         }
-        api.client.groups
+        return api.client.groups
             .previewGroup({ requestBody: { invite_token: inviteToken, logged_in_user_token: api.getAccessToken() } })
             .then((res) => {
                 if (res.is_already_member) {
@@ -38,24 +46,42 @@ export const GroupInvite: React.FC = () => {
                 setError(stringifyError(err));
                 setGroup(null);
             });
-    }, [setGroup, setError, inviteToken, navigate]);
+    }, [inviteToken, navigate]);
 
-    const join = () => {
-        if (!inviteToken) {
+    useEffect(() => {
+        void loadPreview();
+    }, [loadPreview]);
+
+    const choice = resolveAccountChoice(accountInput, group?.selectable_accounts ?? [], username);
+    const joinAccountPayload = accountChoiceToPayload(choice);
+
+    const join = async () => {
+        if (!inviteToken || joinAccountPayload == null) {
             return;
         }
-        api.client.groups
-            .joinGroup({ requestBody: { invite_token: inviteToken } })
-            .then(() => {
-                setError(null);
-                navigate("/");
-
-                dispatch(fetchGroups({ api }));
-            })
-            .catch((err) => {
-                setError(stringifyError(err));
-            });
+        setIsJoining(true);
+        setJoinError(null);
+        try {
+            await api.client.groups.joinGroup({ requestBody: { invite_token: inviteToken, ...joinAccountPayload } });
+            navigate("/");
+            dispatch(fetchGroups({ api }));
+        } catch (err) {
+            setJoinError(stringifyError(err));
+            // the selected account might have been taken by someone else in the meantime
+            await loadPreview();
+        } finally {
+            setIsJoining(false);
+        }
     };
+
+    const details = [
+        { label: t("common.createdAt"), value: group && formatDatetime(group.created_at, "date") },
+        { label: t("groups.join.invitationDescription"), value: group?.invite_description },
+        {
+            label: t("groups.join.invitationValidUntil"),
+            value: group?.invite_valid_until && formatDatetime(group.invite_valid_until, "full"),
+        },
+    ].filter(({ value }) => value);
 
     return (
         <MobilePaper>
@@ -64,43 +90,41 @@ export const GroupInvite: React.FC = () => {
             ) : group === null ? (
                 <Loading />
             ) : (
-                <>
-                    <Typography variant="h5">{t("groups.join.youHaveBeenInvited", "", { group })}</Typography>
-                    <List>
-                        <ListItem>
-                            <ListItemText primary={t("common.name")} secondary={group.name} />
-                        </ListItem>
-                        <ListItem>
-                            <ListItemText primary={t("common.description")} secondary={group.description} />
-                        </ListItem>
-                        <ListItem>
-                            <ListItemText primary={t("common.createdAt")} secondary={group.created_at} />
-                        </ListItem>
-                        <ListItem>
-                            <ListItemText
-                                primary={t("groups.join.invitationDescription")}
-                                secondary={group.invite_description}
-                            />
-                        </ListItem>
-                        <ListItem>
-                            <ListItemText
-                                primary={t("groups.join.invitationValidUntil")}
-                                secondary={group.invite_valid_until}
-                            />
-                        </ListItem>
-                        <ListItem>
-                            <ListItemText
-                                primary={t("groups.join.invitationSingleUse")}
-                                secondary={group.invite_single_use ? "yes" : "no"}
-                            />
-                        </ListItem>
-                    </List>
-                    <Grid container={true} sx={{ justifyContent: "center" }}>
-                        <Button color="primary" onClick={join}>
-                            {t("groups.join.join")}
-                        </Button>
-                    </Grid>
-                </>
+                <Stack spacing={3} sx={{ maxWidth: 600, marginX: "auto", paddingY: 2 }}>
+                    <div>
+                        <Typography variant="h5" sx={{ overflowWrap: "anywhere" }}>
+                            {t("groups.join.youHaveBeenInvited", "", { group })}
+                        </Typography>
+                        {group.description && (
+                            <Typography sx={{ marginTop: 1, overflowWrap: "anywhere" }}>{group.description}</Typography>
+                        )}
+                        <Box sx={{ marginTop: 1, color: "text.secondary" }}>
+                            {details.map(({ label, value }) => (
+                                <Typography key={label} variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                                    {label}: {value}
+                                </Typography>
+                            ))}
+                            {group.invite_single_use && (
+                                <Typography variant="body2">{t("groups.join.invitationSingleUse")}</Typography>
+                            )}
+                        </Box>
+                    </div>
+                    <JoinAccountSelect
+                        accounts={group.selectable_accounts}
+                        choice={choice}
+                        onChange={(update) => setAccountInput((prev) => ({ ...prev, ...update }))}
+                    />
+                    {joinError !== null && <Alert severity="error">{joinError}</Alert>}
+                    <Button
+                        variant="contained"
+                        size="large"
+                        fullWidth
+                        onClick={join}
+                        disabled={isJoining || joinAccountPayload == null}
+                    >
+                        {t("groups.join.join")}
+                    </Button>
+                </Stack>
             )}
         </MobilePaper>
     );
