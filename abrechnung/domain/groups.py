@@ -60,6 +60,11 @@ class GroupLog(BaseModel):
     data: dict[str, Any]
 
 
+class SelectableAccount(BaseModel):
+    id: int
+    name: str
+
+
 class GroupPreview(BaseModel):
     id: int
     is_already_member: bool
@@ -71,3 +76,5 @@ class GroupPreview(BaseModel):
     invite_single_use: bool
     invite_valid_until: datetime | None
     invite_description: str
+    # accounts a user can choose as their own when joining, only filled for logged in users with a usable invite
+    selectable_accounts: list[SelectableAccount]

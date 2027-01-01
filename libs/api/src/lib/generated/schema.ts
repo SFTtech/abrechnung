@@ -249,6 +249,12 @@ export const GroupMessage = z.object({
     message: z.string(),
 });
 
+export type SelectableAccount = z.infer<typeof SelectableAccount>;
+export const SelectableAccount = z.object({
+    id: z.number(),
+    name: z.string(),
+});
+
 export type GroupPreview = z.infer<typeof GroupPreview>;
 export const GroupPreview = z.object({
     id: z.number(),
@@ -261,6 +267,7 @@ export const GroupPreview = z.object({
     invite_single_use: z.boolean(),
     invite_valid_until: z.union([z.string(), z.null()]),
     invite_description: z.string(),
+    selectable_accounts: z.array(SelectableAccount),
 });
 
 export type GroupUpdatePayload = z.infer<typeof GroupUpdatePayload>;
@@ -291,6 +298,13 @@ export const ImportGroupPayload = z.object({
 export type ImportGroupResponse = z.infer<typeof ImportGroupResponse>;
 export const ImportGroupResponse = z.object({
     group_id: z.number(),
+});
+
+export type JoinGroupPayload = z.infer<typeof JoinGroupPayload>;
+export const JoinGroupPayload = z.object({
+    invite_token: z.string(),
+    owned_account_id: z.union([z.union([z.number(), z.null()]), z.undefined()]).optional(),
+    new_account_name: z.union([z.union([z.string(), z.null()]), z.undefined()]).optional(),
 });
 
 export type LoginPayload = z.infer<typeof LoginPayload>;

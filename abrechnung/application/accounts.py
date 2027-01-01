@@ -119,8 +119,8 @@ class AccountService(Service[Config]):
             return ClearingAccount.model_validate(dict(row))
         return PersonalAccount.model_validate(dict(row))
 
+    @staticmethod
     async def _add_tags_to_revision(
-        self,
         *,
         conn: asyncpg.Connection,
         account_id: int,
@@ -149,6 +149,11 @@ class AccountService(Service[Config]):
         account: NewAccount,
         group_membership: GroupMember,
     ) -> int:
+        return await self.insert_account(conn=conn, user=user, group_id=group_id, account=account)
+
+    @classmethod
+    async def insert_account(cls, *, conn: Connection, user: User, group_id: int, account: NewAccount) -> int:
+        """creates an account without checking the permissions of the user, which is up to the caller"""
         if account.clearing_shares and account.type != AccountType.clearing:
             raise InvalidArgument(
                 f"'{account.type.value}' accounts cannot have associated settlement distribution shares"
@@ -160,7 +165,7 @@ class AccountService(Service[Config]):
             account.type.value,
         )
 
-        revision_id = await self._create_revision(conn, user, account_id)
+        revision_id = await cls._create_revision(conn, user, account_id)
         await conn.execute(
             "insert into account_history (id, revision_id, name, description, date_info) values ($1, $2, $3, $4, $5)",
             account_id,
@@ -171,14 +176,14 @@ class AccountService(Service[Config]):
         )
 
         tag_ids = await _get_or_create_tag_ids(conn=conn, group_id=group_id, tags=account.tags)
-        await self._add_tags_to_revision(conn=conn, account_id=account_id, revision_id=revision_id, tag_ids=tag_ids)
+        await cls._add_tags_to_revision(conn=conn, account_id=account_id, revision_id=revision_id, tag_ids=tag_ids)
 
         if account.clearing_shares and account.type == AccountType.clearing:
             # TODO: make this more efficient
             for share_account_id, value in account.clearing_shares.items():
                 if value == 0:
                     continue
-                await self._check_account_exists(conn, group_id, share_account_id)
+                await cls._check_account_exists(conn, group_id, share_account_id)
                 await conn.execute(
                     "insert into clearing_account_share (account_id, revision_id, share_account_id, shares) "
                     "values ($1, $2, $3, $4)",
@@ -196,7 +201,7 @@ class AccountService(Service[Config]):
             account_id=account_id,
             data={"name": account.name, "type": account.type.value},
         )
-        await self._commit_revision(conn=conn, revision_id=revision_id)
+        await cls._commit_revision(conn=conn, revision_id=revision_id)
         return account_id
 
     @with_db_transaction

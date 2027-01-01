@@ -55,6 +55,12 @@ async def preview_group(
     )
 
 
+class JoinGroupPayload(BaseModel):
+    invite_token: str
+    owned_account_id: int | None = None
+    new_account_name: str | None = None
+
+
 @router.post(
     r"/v1/groups/join",
     summary="join a group using an invite token",
@@ -63,13 +69,15 @@ async def preview_group(
     tags=["groups"],
 )
 async def join_group(
-    payload: PreviewGroupPayload,
+    payload: JoinGroupPayload,
     user: User = Depends(get_current_user),
     group_service: GroupService = Depends(get_group_service),
 ):
     group_id = await group_service.join_group(
         user=user,
         invite_token=payload.invite_token,
+        owned_account_id=payload.owned_account_id,
+        new_account_name=payload.new_account_name,
     )
 
     return await group_service.get_group(user=user, group_id=group_id)

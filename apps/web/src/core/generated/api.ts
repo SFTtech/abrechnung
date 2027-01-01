@@ -98,7 +98,7 @@ const injectedRtkApi = api
                 query: (queryArg) => ({
                     url: `/api/v1/groups/join`,
                     method: "POST",
-                    body: queryArg.previewGroupPayload,
+                    body: queryArg.joinGroupPayload,
                 }),
                 invalidatesTags: ["groups"],
             }),
@@ -423,7 +423,7 @@ export type PreviewGroupApiArg = {
 };
 export type JoinGroupApiResponse = /** status 200 Successful Response */ Group;
 export type JoinGroupApiArg = {
-    previewGroupPayload: PreviewGroupPayload;
+    joinGroupPayload: JoinGroupPayload;
 };
 export type ListGroupsApiResponse = /** status 200 Successful Response */ Group[];
 export type ListGroupsApiArg = void;
@@ -705,6 +705,10 @@ export type CurrencyConversionRate = {
         [key: string]: number;
     };
 };
+export type SelectableAccount = {
+    id: number;
+    name: string;
+};
 export type GroupPreview = {
     id: number;
     is_already_member: boolean;
@@ -716,6 +720,7 @@ export type GroupPreview = {
     invite_single_use: boolean;
     invite_valid_until: string | null;
     invite_description: string;
+    selectable_accounts: SelectableAccount[];
 };
 export type PreviewGroupPayload = {
     invite_token: string;
@@ -735,6 +740,11 @@ export type Group = {
     is_owner: boolean;
     can_write: boolean;
     owned_account_id: number | null;
+};
+export type JoinGroupPayload = {
+    invite_token: string;
+    owned_account_id?: number | null;
+    new_account_name?: string | null;
 };
 export type GroupCreatePayload = {
     name: string;
