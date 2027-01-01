@@ -171,7 +171,8 @@
             "whichAccountIsYouHelp": "Über Ihr Konto wird erfasst, was Sie in dieser Gruppe bezahlt haben und was Sie schulden. Sie können dies später in den Gruppeneinstellungen ändern.",
             "newAccount": "Ein neues Konto für mich erstellen",
             "newAccountName": "Kontoname",
-            "noAccount": "Ich brauche kein Konto"
+            "noAccount": "Ich brauche kein Konto",
+            "accountNameTaken": "Ein Konto mit diesem Namen existiert bereits. Wählen Sie es oben aus oder geben Sie einen anderen Namen ein."
         },
         "invites": {
             "tabTitle": "{{groupName}} - Einladungslinks",

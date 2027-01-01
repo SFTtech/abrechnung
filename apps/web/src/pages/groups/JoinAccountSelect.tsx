@@ -43,7 +43,7 @@ interface Props {
 
 export const JoinAccountSelect: React.FC<Props> = ({ accounts, choice, onChange }) => {
     const { t } = useTranslation();
-    const { selection, newAccountName } = choice;
+    const { selection, newAccountName, isNewAccountNameTaken } = choice;
 
     const handleChange = (value: string) => {
         onChange({ selection: value === "new" || value === "none" ? value : Number(value) });
@@ -81,6 +81,8 @@ export const JoinAccountSelect: React.FC<Props> = ({ accounts, choice, onChange 
                                 label={t("groups.join.newAccountName")}
                                 value={newAccountName}
                                 onChange={(evt) => onChange({ newAccountName: evt.target.value })}
+                                error={isNewAccountNameTaken}
+                                helperText={isNewAccountNameTaken ? t("groups.join.accountNameTaken") : undefined}
                             />
                         </Box>
                     )}

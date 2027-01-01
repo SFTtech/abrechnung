@@ -181,7 +181,8 @@
             "whichAccountIsYouHelp": "Your account is used to track what you paid and what you owe in this group. You can change this later in the group settings.",
             "newAccount": "Create a new account for me",
             "newAccountName": "Account name",
-            "noAccount": "I don't need an account"
+            "noAccount": "I don't need an account",
+            "accountNameTaken": "An account with this name already exists. Select it above or choose another name."
         },
         "invites": {
             "tabTitle": "{{groupName}} - Invite Links",

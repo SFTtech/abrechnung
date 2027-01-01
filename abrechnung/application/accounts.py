@@ -29,6 +29,11 @@ def _account_log_type(action: str, account_type: str) -> str:
     return f"{'event' if account_type == AccountType.clearing.value else 'account'}-{action}"
 
 
+def normalize_account_name(name: str) -> str:
+    """names which only differ in case or surrounding whitespace count as the same"""
+    return name.strip().casefold()
+
+
 class AccountService(Service[Config]):
     @staticmethod
     async def _commit_revision(conn: asyncpg.Connection, revision_id: int):
@@ -89,6 +94,20 @@ class AccountService(Service[Config]):
             raise InvalidArgument(f"Account with id {account_id}")
 
         return True
+
+    @staticmethod
+    async def _check_name_is_available(
+        conn: Connection, group_id: int, name: str, account_id: int | None = None
+    ) -> None:
+        """names of personal accounts are unique within a group, clearing accounts are not restricted"""
+        rows = await conn.fetch(
+            "select account_id, name from account_state_valid_at() where group_id = $1 and type = $2 and not deleted",
+            group_id,
+            AccountType.personal.value,
+        )
+        normalized = normalize_account_name(name)
+        if any(row["account_id"] != account_id and normalize_account_name(row["name"]) == normalized for row in rows):
+            raise InvalidArgument(f'An account named "{name.strip()}" already exists in this group')
 
     @with_db_transaction
     @requires_group_permissions()
@@ -159,6 +178,9 @@ class AccountService(Service[Config]):
                 f"'{account.type.value}' accounts cannot have associated settlement distribution shares"
             )
 
+        if account.type == AccountType.personal:
+            await cls._check_name_is_available(conn=conn, group_id=group_id, name=account.name)
+
         account_id = await conn.fetchval(
             "insert into account (group_id, type) values ($1, $2) returning id",
             group_id,
@@ -221,6 +243,16 @@ class AccountService(Service[Config]):
         )
         if account.clearing_shares and account_type != AccountType.clearing.value:
             raise InvalidArgument(f"'{account_type}' accounts cannot have associated settlement distribution shares")
+
+        if account_type == AccountType.personal.value:
+            current = await conn.fetchrow(
+                "select name, deleted from account_state_valid_at() where account_id = $1", account_id
+            )
+            # accounts which already share a name can still be edited as long as they keep it
+            if current["deleted"] or normalize_account_name(current["name"]) != normalize_account_name(account.name):
+                await self._check_name_is_available(
+                    conn=conn, group_id=group_id, name=account.name, account_id=account_id
+                )
 
         revision_id = await self._create_revision(conn=conn, user=user, account_id=account_id)
 

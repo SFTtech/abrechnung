@@ -44,3 +44,16 @@ describe("accountChoiceToPayload", () => {
         expect(accountChoiceToPayload(choice)).toBeNull();
     });
 });
+
+describe("name of a new account", () => {
+    it("must differ from the selectable accounts, ignoring case and surrounding spaces", () => {
+        const choice = resolveAccountChoice({ selection: "new", newAccountName: " anna " }, accounts, "carla");
+        expect(choice.isNewAccountNameTaken).toBe(true);
+        expect(accountChoiceToPayload(choice)).toBeNull();
+    });
+
+    it("does not matter if no account is created", () => {
+        const choice = resolveAccountChoice({ selection: 2, newAccountName: "Anna" }, accounts, "carla");
+        expect(accountChoiceToPayload(choice)).toEqual({ owned_account_id: 2 });
+    });
+});

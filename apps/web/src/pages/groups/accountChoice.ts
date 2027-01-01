@@ -12,7 +12,14 @@ export interface AccountChoiceInput {
 export interface AccountChoice {
     selection: AccountSelection | null;
     newAccountName: string;
+    /** one of the selectable accounts already has the name entered for the new account */
+    isNewAccountNameTaken: boolean;
 }
+
+const normalizeAccountName = (name: string) => name.trim().toLowerCase();
+
+const findAccountByName = (accounts: SelectableAccount[], name: string) =>
+    accounts.find((account) => normalizeAccountName(account.name) === normalizeAccountName(name));
 
 /**
  * Combines the user input with the defaults: an account named like the user is preselected. Without such an account the
@@ -25,22 +32,23 @@ export const resolveAccountChoice = (
 ): AccountChoice => {
     const newAccountName = input.newAccountName ?? username;
     const { selection } = input;
+    const isNewAccountNameTaken = findAccountByName(accounts, newAccountName) !== undefined;
     // the selected account can vanish from the list if someone else takes it
     if (selection != null && (typeof selection === "string" || accounts.some((account) => account.id === selection))) {
-        return { selection, newAccountName };
+        return { selection, newAccountName, isNewAccountNameTaken };
     }
     if (accounts.length === 0) {
-        return { selection: "new", newAccountName };
+        return { selection: "new", newAccountName, isNewAccountNameTaken };
     }
-    const normalizedUsername = username.trim().toLowerCase();
-    const matchingAccount = accounts.find((account) => account.name.trim().toLowerCase() === normalizedUsername);
-    return { selection: matchingAccount?.id ?? null, newAccountName };
+    const matchingAccount = findAccountByName(accounts, username);
+    return { selection: matchingAccount?.id ?? null, newAccountName, isNewAccountNameTaken };
 };
 
 /** returns null as long as the choice is incomplete */
 export const accountChoiceToPayload = ({
     selection,
     newAccountName,
+    isNewAccountNameTaken,
 }: AccountChoice): Omit<JoinGroupPayload, "invite_token"> | null => {
     if (selection == null) {
         return null;
@@ -50,7 +58,7 @@ export const accountChoiceToPayload = ({
     }
     if (selection === "new") {
         const name = newAccountName.trim();
-        return name !== "" ? { new_account_name: name } : null;
+        return name !== "" && !isNewAccountNameTaken ? { new_account_name: name } : null;
     }
     return { owned_account_id: selection };
 };

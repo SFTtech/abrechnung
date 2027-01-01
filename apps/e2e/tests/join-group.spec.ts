@@ -97,6 +97,39 @@ test.describe("joining a group", () => {
         expect((await fetchJoinerMembership())?.owned_account_id).not.toBeNull();
     });
 
+    test("a new account cannot take an existing name", async ({ page, request }) => {
+        const { headers, group, accounts, token, fetchJoinerMembership } = await createGroup(request, "join name", [
+            "Anna",
+            "Ben",
+        ]);
+        // Ben belongs to someone else and is therefore not listed
+        const profile = (await (await request.get("/api/v1/profile", { headers })).json()) as { id: number };
+        const resp = await request.post(`/api/v1/groups/${group.id}/members/${profile.id}/owned-account`, {
+            headers,
+            data: { owned_account_id: accounts[1].id },
+        });
+        expect(resp.ok()).toBeTruthy();
+
+        await page.goto(`/invite/${token}`);
+        const join = page.getByRole("button", { name: "Join" });
+        await page.getByRole("radio", { name: /create a new account/i }).check();
+        const name = page.getByLabel("Account name");
+
+        await name.fill("anna");
+        await expect(page.getByText("An account with this name already exists")).toBeVisible();
+        await expect(join).toBeDisabled();
+
+        await name.fill("ben");
+        await join.click();
+        await expect(page.getByRole("alert")).toContainText('An account named "ben" already exists');
+        expect(await fetchJoinerMembership()).toBeUndefined();
+
+        await name.fill("Carla");
+        await join.click();
+        await expect(page).not.toHaveURL(/\/invite\//);
+        expect((await fetchJoinerMembership())?.owned_account_id).not.toBeNull();
+    });
+
     test("the own account can be changed and released in the group settings", async ({ page, request }) => {
         const { headers, group, accounts, token, fetchJoinerMembership } = await createGroup(request, "join settings", [
             "Anna",
