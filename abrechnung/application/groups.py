@@ -1,23 +1,24 @@
 from datetime import datetime, timedelta
 
-import asyncpg
 from sftkit.database import Connection
 from sftkit.error import AccessDenied, InvalidArgument
 from sftkit.service import Service, with_db_connection, with_db_transaction
 
+from abrechnung.application.accounts import AccountService
 from abrechnung.config import Config
 from abrechnung.core.auth import create_group_log
 from abrechnung.core.decorators import (
     requires_group_permissions,
     with_group_last_changed_update,
 )
-from abrechnung.domain.accounts import AccountType
+from abrechnung.domain.accounts import AccountType, NewAccount
 from abrechnung.domain.groups import (
     Group,
     GroupInvite,
     GroupLog,
     GroupMember,
     GroupPreview,
+    SelectableAccount,
 )
 from abrechnung.domain.users import User
 from abrechnung.util import timed_cache
@@ -33,20 +34,18 @@ class GroupService(Service[Config]):
         name: str,
         description: str,
         currency_identifier: str,
-        add_user_account_on_join: bool,
         terms: str,
     ) -> int:
         if user.is_guest_user:
             raise AccessDenied("guest users are not allowed to create new groups")
 
         group_id = await conn.fetchval(
-            "insert into grp (name, description, currency_identifier, terms, add_user_account_on_join, created_by) "
-            "values ($1, $2, $3, $4, $5, $6) returning id",
+            "insert into grp (name, description, currency_identifier, terms, created_by) "
+            "values ($1, $2, $3, $4, $5) returning id",
             name,
             description,
             currency_identifier,
             terms,
-            add_user_account_on_join,
             user.id,
         )
         await conn.execute(
@@ -58,9 +57,6 @@ class GroupService(Service[Config]):
             True,
             "group founder",
         )
-
-        if add_user_account_on_join:
-            await self._create_user_account(conn=conn, group_id=group_id, user=user)
 
         await create_group_log(conn=conn, group_id=group_id, user=user, type="group-created")
         await create_group_log(
@@ -120,45 +116,58 @@ class GroupService(Service[Config]):
             raise InvalidArgument("No invite with the given id exists")
         await create_group_log(conn=conn, group_id=group_id, user=user, type="invite-deleted")
 
-    async def _create_user_account(self, conn: asyncpg.Connection, group_id: int, user: User) -> int:
-        account_id = await conn.fetchval(
-            "insert into account (group_id, type) values ($1, $2) returning id",
+    async def _list_selectable_accounts(self, conn: Connection, group_id: int) -> list[SelectableAccount]:
+        """personal accounts which do not belong to a group member yet"""
+        return await conn.fetch_many(
+            SelectableAccount,
+            "select a.account_id as id, a.name from account_state_valid_at() a "
+            "where a.group_id = $1 and a.type = $2 and not a.deleted "
+            "and not exists (select from group_membership gm where gm.owned_account_id = a.account_id) "
+            "order by lower(a.name), a.account_id",
             group_id,
             AccountType.personal.value,
         )
-        revision_id = await conn.fetchval(
-            "insert into account_revision (user_id, account_id) values ($1, $2) returning id",
-            user.id,
-            account_id,
-        )
 
-        await conn.execute(
-            "insert into account_history (id, revision_id, name, description) values ($1, $2, $3, $4)",
-            account_id,
-            revision_id,
-            user.username,
-            "",
-        )
-        return account_id
+    async def _check_account_is_selectable(self, conn: Connection, group_id: int, account_id: int) -> None:
+        selectable_accounts = await self._list_selectable_accounts(conn=conn, group_id=group_id)
+        if account_id not in {account.id for account in selectable_accounts}:
+            raise InvalidArgument("The selected account is not available anymore, please choose another one")
 
-    @with_db_transaction
-    async def join_group(self, *, conn: Connection, user: User, invite_token: str) -> int:
-        invite = await conn.fetchrow(
-            "select id, group_id, created_by, single_use, join_as_editor from group_invite gi "
-            "where gi.token = $1 and (gi.valid_until is null or gi.valid_until > now())",
+    async def _fetch_invite(self, conn: Connection, invite_token: str):
+        return await conn.fetchrow(
+            "select gi.id, gi.group_id, gi.created_by, gi.single_use, gi.join_as_editor, gi.description, "
+            "gi.valid_until, coalesce(gi.valid_until <= now(), false) as is_expired, grp.archived as is_archived "
+            "from group_invite gi join grp on grp.id = gi.group_id "
+            "where gi.token = $1",
             invite_token,
         )
-        if not invite:
+
+    @with_db_transaction
+    async def join_group(
+        self,
+        *,
+        conn: Connection,
+        user: User,
+        invite_token: str,
+        owned_account_id: int | None = None,
+        new_account_name: str | None = None,
+    ) -> int:
+        """
+        Joins a group, optionally selecting an existing account or creating a new one as the user's own account.
+        """
+        if owned_account_id is not None and new_account_name is not None:
+            raise InvalidArgument("Cannot select an existing account and create a new one at the same time")
+
+        if new_account_name is not None:
+            new_account_name = new_account_name.strip()
+            if not new_account_name:
+                raise InvalidArgument("The account name must not be empty")
+
+        invite = await self._fetch_invite(conn=conn, invite_token=invite_token)
+        if not invite or invite["is_expired"]:
             raise AccessDenied("Invalid invite token")
 
-        group = await conn.fetchrow(
-            "select id, add_user_account_on_join, archived from grp where grp.id = $1",
-            invite["group_id"],
-        )
-        if not group:
-            raise AccessDenied("Invalid invite token")
-
-        if group["archived"]:
+        if invite["is_archived"]:
             raise AccessDenied("group is archived")
 
         user_is_already_member = await conn.fetchval(
@@ -169,9 +178,8 @@ class GroupService(Service[Config]):
         if user_is_already_member:
             raise InvalidArgument("User is already a member of this group")
 
-        account_id = None
-        if group["add_user_account_on_join"]:
-            account_id = await self._create_user_account(conn=conn, group_id=group["id"], user=user)
+        if owned_account_id is not None:
+            await self._check_account_is_selectable(conn=conn, group_id=invite["group_id"], account_id=owned_account_id)
 
         await conn.execute(
             "insert into group_membership (user_id, group_id, invited_by, can_write, is_owner, owned_account_id) "
@@ -180,7 +188,7 @@ class GroupService(Service[Config]):
             invite["group_id"],
             invite["created_by"],
             invite["join_as_editor"],
-            account_id,
+            owned_account_id,
         )
 
         await create_group_log(
@@ -191,9 +199,25 @@ class GroupService(Service[Config]):
             affected_user_id=user.id,
         )
 
+        if new_account_name is not None:
+            # read-only members may create this one account as well
+            new_account_id = await AccountService.insert_account(
+                conn=conn,
+                user=user,
+                group_id=invite["group_id"],
+                account=NewAccount(type=AccountType.personal, name=new_account_name),
+            )
+            await conn.execute(
+                "update group_membership set owned_account_id = $3 where group_id = $1 and user_id = $2",
+                invite["group_id"],
+                user.id,
+                new_account_id,
+            )
+            await conn.execute("update grp set last_changed = now() where id = $1", invite["group_id"])
+
         if invite["single_use"]:
             await conn.execute("delete from group_invite where id = $1", invite["id"])
-        return group["id"]
+        return invite["group_id"]
 
     @with_db_transaction
     async def list_groups(self, *, conn: Connection, user: User) -> list[Group]:
@@ -226,16 +250,14 @@ class GroupService(Service[Config]):
         group_id: int,
         name: str,
         description: str,
-        add_user_account_on_join: bool,
         terms: str,
     ):
         await conn.execute(
-            "update grp set name = $2, description = $3, terms = $4, add_user_account_on_join = $5 where grp.id = $1",
+            "update grp set name = $2, description = $3, terms = $4 where grp.id = $1",
             group_id,
             name,
             description,
             terms,
-            add_user_account_on_join,
         )
         await create_group_log(conn=conn, group_id=group_id, user=user, type="group-updated", data={"name": name})
 
@@ -360,13 +382,7 @@ class GroupService(Service[Config]):
             return
 
         if owned_account_id is not None:
-            account_in_group = await conn.fetchval(
-                "select account_id from account_state_valid_at() where group_id = $1 and account_id = $2 and not deleted",
-                group_id,
-                owned_account_id,
-            )
-            if account_in_group is None:
-                raise InvalidArgument(f"account with id {owned_account_id} does not exist in this group")
+            await self._check_account_is_selectable(conn=conn, group_id=group_id, account_id=owned_account_id)
 
         await conn.execute(
             "update group_membership gm set owned_account_id = $3 where gm.user_id = $1 and gm.group_id = $2",
@@ -413,27 +429,34 @@ class GroupService(Service[Config]):
 
     @with_db_transaction
     async def preview_group(self, *, conn: Connection, user: User | None, invite_token: str) -> GroupPreview:
-        group = await conn.fetch_maybe_one(
-            GroupPreview,
-            "select grp.id, "
-            "grp.name, grp.description, grp.terms, grp.currency_identifier, grp.created_at, "
-            "inv.description as invite_description, inv.valid_until as invite_valid_until, "
-            "inv.single_use as invite_single_use, false as is_already_member "
-            "from grp "
-            "join group_invite inv on grp.id = inv.group_id "
-            "where inv.token = $1",
-            invite_token,
-        )
-        if not group:
+        invite = await self._fetch_invite(conn=conn, invite_token=invite_token)
+        if not invite:
             raise AccessDenied("invalid invite token to preview group")
 
-        if user:
-            is_member = await conn.fetchval(
-                "select exists(select from group_membership where group_id = $1 and user_id = $2)", group.id, user.id
-            )
-            group.is_already_member = is_member
+        group = await conn.fetchrow(
+            "select id, name, description, terms, currency_identifier, created_at from grp where id = $1",
+            invite["group_id"],
+        )
 
-        return group
+        is_already_member = False
+        selectable_accounts: list[SelectableAccount] = []
+        if user:
+            is_already_member = await conn.fetchval(
+                "select exists(select from group_membership where group_id = $1 and user_id = $2)", group["id"], user.id
+            )
+            if not invite["is_expired"] and not invite["is_archived"]:
+                selectable_accounts = await self._list_selectable_accounts(conn=conn, group_id=group["id"])
+
+        return GroupPreview.model_validate(
+            {
+                **group,
+                "invite_description": invite["description"],
+                "invite_valid_until": invite["valid_until"],
+                "invite_single_use": invite["single_use"],
+                "is_already_member": is_already_member,
+                "selectable_accounts": selectable_accounts,
+            }
+        )
 
     @with_db_transaction
     @requires_group_permissions()

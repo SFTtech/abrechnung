@@ -122,7 +122,6 @@ async def test_archive_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
 
     await group_service.archive_group(user=dummy_user, group_id=group_id)
@@ -143,7 +142,6 @@ async def test_delete_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
 
     await group_service.delete_group(user=dummy_user, group_id=group_id)
@@ -162,7 +160,6 @@ async def test_delete_group_fails_multiple_members(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     await db_pool.execute("insert into group_membership (group_id, user_id) values ($1, $2)", group_id, user2.id)
 
@@ -183,7 +180,6 @@ async def test_owned_account_must_belong_to_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     victim_group_id = await group_service.create_group(
         user=dummy_user,
@@ -191,7 +187,6 @@ async def test_owned_account_must_belong_to_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     new_account = NewAccount(type=AccountType.personal, name="acc", description="")
     victim_account_id = await account_service.create_account(
@@ -231,7 +226,6 @@ async def test_owned_account_foreign_group_rejected_by_database(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     foreign_account = await create_test_account(other_group_id)
     own_account = await create_test_account(dummy_group.id)
@@ -333,9 +327,7 @@ async def test_archived_group_is_read_only(
         group_service.update_member_owned_account(
             user=editor, group_id=gid, member_id=editor.id, owned_account_id=account.id
         ),
-        group_service.update_group(
-            user=dummy_user, group_id=gid, name="renamed", description="", add_user_account_on_join=False, terms=""
-        ),
+        group_service.update_group(user=dummy_user, group_id=gid, name="renamed", description="", terms=""),
         group_service.join_group(user=joiner, invite_token=str(invite.token)),
     ]
     for write in writes:
@@ -370,7 +362,6 @@ async def test_archived_group_can_be_deleted_by_its_owner(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     await group_service.archive_group(user=dummy_user, group_id=group_id)
 
@@ -544,3 +535,208 @@ async def test_leaving_group_deletes_invites_of_member(
     # only the invite of the owner is left
     invites = await group_service.list_invites(user=dummy_user, group_id=gid)
     assert [invite.created_by for invite in invites] == [dummy_user.id]
+
+
+async def _create_invite(
+    group_service: GroupService,
+    user: User,
+    group_id: int,
+    single_use: bool = False,
+    join_as_editor: bool = False,
+    valid_until: datetime | None = None,
+) -> str:
+    invite_id = await group_service.create_invite(
+        user=user,
+        group_id=group_id,
+        description="",
+        single_use=single_use,
+        join_as_editor=join_as_editor,
+        valid_until=valid_until,
+    )
+    invite: GroupInvite = await group_service.get_invite(user=user, group_id=group_id, invite_id=invite_id)
+    assert invite.token is not None
+    return invite.token
+
+
+async def test_group_creation_does_not_create_an_account(
+    account_service: AccountService, dummy_group: Group, dummy_user: User
+):
+    assert await account_service.list_accounts(user=dummy_user, group_id=dummy_group.id) == []
+    assert dummy_group.owned_account_id is None
+
+
+async def test_join_without_account(
+    group_service: GroupService,
+    account_service: AccountService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+):
+    token = await _create_invite(group_service, dummy_user, dummy_group.id)
+    joiner, _ = await create_test_user()
+    await group_service.join_group(user=joiner, invite_token=token)
+
+    group = await group_service.get_group(user=joiner, group_id=dummy_group.id)
+    assert group.owned_account_id is None
+    assert await account_service.list_accounts(user=joiner, group_id=dummy_group.id) == []
+
+
+async def test_join_with_existing_account(
+    group_service: GroupService,
+    account_service: AccountService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+    create_test_account: CreateTestAccount,
+):
+    account = await create_test_account(dummy_group.id)
+    token = await _create_invite(group_service, dummy_user, dummy_group.id)
+    joiner, _ = await create_test_user()
+    await group_service.join_group(user=joiner, invite_token=token, owned_account_id=account.id)
+
+    group = await group_service.get_group(user=joiner, group_id=dummy_group.id)
+    assert group.owned_account_id == account.id
+    accounts = await account_service.list_accounts(user=joiner, group_id=dummy_group.id)
+    assert [a.id for a in accounts] == [account.id]
+
+
+async def test_join_with_taken_account_keeps_invite(
+    group_service: GroupService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+    create_test_account: CreateTestAccount,
+):
+    account = await create_test_account(dummy_group.id)
+    await group_service.update_member_owned_account(
+        user=dummy_user, group_id=dummy_group.id, member_id=dummy_user.id, owned_account_id=account.id
+    )
+    token = await _create_invite(group_service, dummy_user, dummy_group.id, single_use=True)
+    joiner, _ = await create_test_user()
+    with pytest.raises(InvalidArgument):
+        await group_service.join_group(user=joiner, invite_token=token, owned_account_id=account.id)
+
+    members = await group_service.list_members(user=dummy_user, group_id=dummy_group.id)
+    assert [m.user_id for m in members] == [dummy_user.id]
+
+    # the single use invite was not used up
+    await group_service.join_group(user=joiner, invite_token=token)
+
+
+async def test_join_cannot_select_an_account_taken_in_the_meantime(
+    group_service: GroupService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+    create_test_account: CreateTestAccount,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    account = await create_test_account(dummy_group.id)
+    token = await _create_invite(group_service, dummy_user, dummy_group.id)
+    first, second = [(await create_test_user())[0] for _ in range(2)]
+    list_selectable_accounts = group_service._list_selectable_accounts  # pylint: disable=protected-access
+
+    async def list_before_the_first_user_joins(**kwargs):
+        monkeypatch.setattr(group_service, "_list_selectable_accounts", list_selectable_accounts)
+        accounts = await list_selectable_accounts(**kwargs)
+        # runs in its own transaction, the list of the second user is outdated afterwards
+        await group_service.join_group(user=first, invite_token=token, owned_account_id=account.id)
+        return accounts
+
+    monkeypatch.setattr(group_service, "_list_selectable_accounts", list_before_the_first_user_joins)
+    with pytest.raises(InvalidArgument):
+        await group_service.join_group(user=second, invite_token=token, owned_account_id=account.id)
+
+    members = await group_service.list_members(user=dummy_user, group_id=dummy_group.id)
+    assert {m.user_id: m.owned_account_id for m in members} == {dummy_user.id: None, first.id: account.id}
+
+
+async def test_join_rejects_unselectable_accounts(
+    group_service: GroupService,
+    account_service: AccountService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+    create_test_account: CreateTestAccount,
+    create_test_event: CreateTestEvent,
+):
+    account = await create_test_account(dummy_group.id)
+    event = await create_test_event(dummy_group.id, {account.id: 1.0})
+    deleted_account = await create_test_account(dummy_group.id)
+    await account_service.delete_account(user=dummy_user, group_id=dummy_group.id, account_id=deleted_account.id)
+    other_group_id = await group_service.create_group(
+        user=dummy_user, name="other", description="", currency_identifier="EUR", terms=""
+    )
+    foreign_account = await create_test_account(other_group_id)
+
+    token = await _create_invite(group_service, dummy_user, dummy_group.id)
+    joiner, _ = await create_test_user()
+    for account_id in (event.id, deleted_account.id, foreign_account.id, 999_999_999):
+        with pytest.raises(InvalidArgument):
+            await group_service.join_group(user=joiner, invite_token=token, owned_account_id=account_id)
+
+    preview = await group_service.preview_group(user=joiner, invite_token=token)
+    assert [(a.id, a.name) for a in preview.selectable_accounts] == [(account.id, account.name)]
+
+
+async def test_join_with_new_account(
+    group_service: GroupService,
+    account_service: AccountService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+):
+    # the invite only grants read access, creating the own account is nevertheless possible
+    token = await _create_invite(group_service, dummy_user, dummy_group.id)
+    joiner, _ = await create_test_user()
+    await group_service.join_group(user=joiner, invite_token=token, new_account_name="  My Name ")
+
+    group = await group_service.get_group(user=joiner, group_id=dummy_group.id)
+    assert not group.can_write
+    accounts = await account_service.list_accounts(user=joiner, group_id=dummy_group.id)
+    assert [(a.id, a.name, a.type) for a in accounts] == [(group.owned_account_id, "My Name", "personal")]
+
+    log = await group_service.list_log(user=joiner, group_id=dummy_group.id, types=["account-created"])
+    assert [(entry.user_id, entry.account_id, entry.data["name"]) for entry in log] == [
+        (joiner.id, group.owned_account_id, "My Name")
+    ]
+
+
+async def test_join_with_invalid_account_choice(
+    group_service: GroupService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+    create_test_account: CreateTestAccount,
+):
+    account = await create_test_account(dummy_group.id)
+    token = await _create_invite(group_service, dummy_user, dummy_group.id)
+    joiner, _ = await create_test_user()
+    with pytest.raises(InvalidArgument):
+        await group_service.join_group(
+            user=joiner, invite_token=token, owned_account_id=account.id, new_account_name="name"
+        )
+    with pytest.raises(InvalidArgument):
+        await group_service.join_group(user=joiner, invite_token=token, new_account_name="  ")
+
+
+async def test_preview_only_lists_accounts_for_users_with_usable_invite(
+    group_service: GroupService,
+    dummy_group: Group,
+    dummy_user: User,
+    create_test_user: CreateTestUser,
+    create_test_account: CreateTestAccount,
+):
+    await create_test_account(dummy_group.id)
+    joiner, _ = await create_test_user()
+    token = await _create_invite(group_service, dummy_user, dummy_group.id)
+    expired_token = await _create_invite(
+        group_service, dummy_user, dummy_group.id, valid_until=datetime.now() - timedelta(days=1)
+    )
+
+    assert len((await group_service.preview_group(user=joiner, invite_token=token)).selectable_accounts) == 1
+    assert (await group_service.preview_group(user=None, invite_token=token)).selectable_accounts == []
+    assert (await group_service.preview_group(user=joiner, invite_token=expired_token)).selectable_accounts == []
+
+    await group_service.archive_group(user=dummy_user, group_id=dummy_group.id)
+    assert (await group_service.preview_group(user=joiner, invite_token=token)).selectable_accounts == []

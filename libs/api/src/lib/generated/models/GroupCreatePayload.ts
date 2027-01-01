@@ -5,7 +5,6 @@
 export type GroupCreatePayload = {
     name: string;
     description?: string;
-    add_user_account_on_join?: boolean;
     terms?: string;
     currency_identifier: string;
 };

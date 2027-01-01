@@ -145,7 +145,6 @@
             "ownerDisclaimer": "Sie sind ein Besitzer dieser Gruppe",
             "readAccessDisclaimer": "Sie haben nur Lesezugriff auf diese Gruppe",
             "terms": "Bedingungen",
-            "autoAddAccounts": "Automatisch Konten für neu beigetretene Gruppenmitglieder hinzufügen",
             "leaveGroup": "Gruppe verlassen",
             "leaveGroupConfirm": "Sind Sie sicher, dass Sie die Gruppe {{group.name}} verlassen möchten? Wenn Sie das letzte Mitglied sind, das diese Gruppe verlässt, wird sie gelöscht, und ihre Transaktion geht für immer verloren…",
             "archiveGroup": "Gruppe Archiv",
@@ -156,6 +155,9 @@
             "dangerZone": "Gefahrenzone",
             "ownedAccount": "Das ist ihr Konto",
             "ownedAccountHelp": "Konto wird standardmäßig genutzt zur Zahlung von Ausgaben und Anzeige vom Kontostand",
+            "noOwnedAccount": "Keines",
+            "ownedAccountTaken": "{{name}} (gehört {{username}})",
+            "ownedAccountUpdateError": "Ihr Konto konnte nicht geändert werden",
             "exportGroupJson": "Gruppe exportieren"
         },
         "join": {
@@ -164,7 +166,13 @@
             "invitationDescription": "Einladungsbeschreibung",
             "invitationValidUntil": "Einladung gültig bis",
             "invitationSingleUse": "Einladung nur einmalig",
-            "join": "Beitreten"
+            "join": "Beitreten",
+            "whichAccountIsYou": "Welches Konto gehört Ihnen?",
+            "whichAccountIsYouHelp": "Über Ihr Konto wird erfasst, was Sie in dieser Gruppe bezahlt haben und was Sie schulden. Sie können dies später in den Gruppeneinstellungen ändern.",
+            "newAccount": "Ein neues Konto für mich erstellen",
+            "newAccountName": "Kontoname",
+            "noAccount": "Ich brauche kein Konto",
+            "accountNameTaken": "Ein Konto mit diesem Namen existiert bereits. Wählen Sie es oben aus oder geben Sie einen anderen Namen ein."
         },
         "invites": {
             "tabTitle": "{{groupName}} - Einladungslinks",
@@ -179,7 +187,6 @@
         "archivedDisclaimer": "Diese Gruppe ist archiviert und daher schreibgeschützt.",
         "create": {
             "title": "Gruppe erstellen",
-            "addUserAccountOnJoinDescription": "Konten für neu beigetretene Gruppenmitglieder automatisches hinzufügen",
             "import": "Gruppe importieren",
             "importError": "Fehler beim Importieren der Gruppe: {{error}}"
         },

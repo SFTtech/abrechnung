@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* oxlint-disable */
+import type { SelectableAccount } from "./SelectableAccount";
 export type GroupPreview = {
     id: number;
     is_already_member: boolean;
@@ -13,4 +14,5 @@ export type GroupPreview = {
     invite_single_use: boolean;
     invite_valid_until: string | null;
     invite_description: string;
+    selectable_accounts: Array<SelectableAccount>;
 };

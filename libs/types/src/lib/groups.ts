@@ -6,7 +6,6 @@ export interface GroupBase {
     description: string;
     currency_identifier: string;
     terms: string;
-    addUserAccountOnJoin: boolean;
 }
 
 export const GroupValidator = z.object({
@@ -16,7 +15,6 @@ export const GroupValidator = z.object({
     currency_identifier: z.string({
         error: (issue) => (issue.input === undefined ? "Currency is required" : "Not a string"),
     }),
-    addUserAccountOnJoin: z.boolean(),
 });
 
 export interface Group extends GroupBase {

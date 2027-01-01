@@ -8,7 +8,6 @@ export interface BackendGroup {
     created_at: string;
     created_by: number | null;
     currency_identifier: string;
-    add_user_account_on_join: boolean;
 }
 
 export const backendGroupToGroup = (group: BackendGroup): Group => {
@@ -20,7 +19,6 @@ export const backendGroupToGroup = (group: BackendGroup): Group => {
         createdAt: group.created_at,
         createdBy: group.created_by,
         currency_identifier: group.currency_identifier,
-        addUserAccountOnJoin: group.add_user_account_on_join,
     };
 };
 

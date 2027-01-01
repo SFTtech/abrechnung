@@ -19,6 +19,7 @@ email_validator.TEST_ENVIRONMENT = True  # ty: ignore[invalid-assignment]
 
 E2E_USERS = [
     ("e2e-user", "e2e-user@example.lol", "e2e-password-1"),
+    ("e2e-joiner", "e2e-joiner@example.lol", "e2e-password-2"),
 ]
 
 

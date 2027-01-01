@@ -14,6 +14,7 @@ import type { GroupPreview } from "../models/GroupPreview";
 import type { GroupUpdatePayload } from "../models/GroupUpdatePayload";
 import type { ImportGroupPayload } from "../models/ImportGroupPayload";
 import type { ImportGroupResponse } from "../models/ImportGroupResponse";
+import type { JoinGroupPayload } from "../models/JoinGroupPayload";
 import type { PreviewGroupPayload } from "../models/PreviewGroupPayload";
 import type { UpdateGroupMemberOwnedAccountPayload } from "../models/UpdateGroupMemberOwnedAccountPayload";
 import type { UpdateGroupMemberPermissionsPayload } from "../models/UpdateGroupMemberPermissionsPayload";
@@ -45,7 +46,7 @@ export class GroupsService {
      * @returns Group Successful Response
      * @throws ApiError
      */
-    public joinGroup({ requestBody }: { requestBody: PreviewGroupPayload }): CancelablePromise<Group> {
+    public joinGroup({ requestBody }: { requestBody: JoinGroupPayload }): CancelablePromise<Group> {
         return this.httpRequest.request({
             method: "POST",
             url: "/api/v1/groups/join",

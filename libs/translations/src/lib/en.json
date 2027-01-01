@@ -82,7 +82,6 @@
         "addGroup": "Add Group",
         "create": {
             "title": "Create Group",
-            "addUserAccountOnJoinDescription": "Automatically add accounts for newly joined group members",
             "import": "Import Group",
             "importError": "An error occurred during group import: {{error}}"
         },
@@ -157,7 +156,6 @@
             "ownerDisclaimer": "You are an owner of this group",
             "readAccessDisclaimer": "You only have read access to this group",
             "terms": "Terms",
-            "autoAddAccounts": "Automatically add accounts for newly joined group members",
             "leaveGroup": "Leave Group",
             "leaveGroupConfirm": "Are you sure you want to leave the group \"{{group.name}}\"? If you are the last member to leave this group it will be deleted and its transactions will be lost forever…",
             "archiveGroup": "Archive Group",
@@ -167,6 +165,9 @@
             "dangerZone": "Danger zone",
             "ownedAccount": "This account is you",
             "ownedAccountHelp": "Account used as default for paying expenses and showing balance effects",
+            "noOwnedAccount": "None",
+            "ownedAccountTaken": "{{name}} (owned by {{username}})",
+            "ownedAccountUpdateError": "Could not change your account",
             "exportGroupJson": "Export Group"
         },
         "join": {
@@ -175,7 +176,13 @@
             "invitationDescription": "Invitation Description",
             "invitationValidUntil": "Invitation Valid Until",
             "invitationSingleUse": "Invitation Single Use",
-            "join": "Join"
+            "join": "Join",
+            "whichAccountIsYou": "Which account is you?",
+            "whichAccountIsYouHelp": "Your account is used to track what you paid and what you owe in this group. You can change this later in the group settings.",
+            "newAccount": "Create a new account for me",
+            "newAccountName": "Account name",
+            "noAccount": "I don't need an account",
+            "accountNameTaken": "An account with this name already exists. Select it above or choose another name."
         },
         "invites": {
             "tabTitle": "{{groupName}} - Invite Links",

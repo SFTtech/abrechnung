@@ -1,15 +1,15 @@
-import { DisabledFormControlLabel, DisabledFormTextField, DisabledTextField } from "@abrechnung/components";
+import { DisabledFormTextField, DisabledTextField } from "@abrechnung/components";
 import { api } from "@/core/api";
 import { useAppDispatch } from "@/store";
 import { Group } from "@abrechnung/api";
 import { updateGroup } from "@abrechnung/redux";
 import { Cancel, Edit, Save } from "@mui/icons-material";
-import { Alert, Button, Checkbox, FormGroup, Grid, Stack } from "@mui/material";
+import { Alert, Button, Grid, Stack } from "@mui/material";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { z } from "zod";
-import { Controller, SubmitHandler, useForm } from "react-hook-form";
+import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { getCurrencySymbolForIdentifier } from "@abrechnung/core";
 
@@ -21,7 +21,6 @@ const validationSchema = z.object({
     name: z.string({ error: (issue) => (issue.input === undefined ? "group name is required" : null) }),
     description: z.string(),
     terms: z.string(),
-    addUserAccountOnJoin: z.boolean(),
 });
 
 type FormValues = z.infer<typeof validationSchema>;
@@ -46,7 +45,6 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ group }) => {
             name: group.name,
             description: group.description,
             terms: group.terms,
-            addUserAccountOnJoin: group.add_user_account_on_join,
         },
     });
 
@@ -61,7 +59,6 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ group }) => {
                     name: values.name,
                     description: values.description,
                     terms: values.terms,
-                    add_user_account_on_join: values.addUserAccountOnJoin,
                 },
                 api,
             })
@@ -124,25 +121,6 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ group }) => {
                 disabled={!group.can_write || !isEditing}
                 control={control}
             />
-            <FormGroup>
-                <DisabledFormControlLabel
-                    control={
-                        <Controller
-                            name="addUserAccountOnJoin"
-                            control={control}
-                            render={({ field }) => (
-                                <Checkbox
-                                    disabled={!group.can_write || !isEditing || field.disabled}
-                                    onBlur={field.onBlur}
-                                    onChange={field.onChange}
-                                    checked={field.value}
-                                />
-                            )}
-                        />
-                    }
-                    label={t("groups.settings.autoAddAccounts")}
-                />
-            </FormGroup>
             <Grid container sx={{ justifyContent: "space-between", marginTop: 10 }}>
                 <div>
                     {group.is_owner && isEditing && (

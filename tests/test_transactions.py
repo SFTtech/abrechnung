@@ -342,7 +342,6 @@ async def test_transactions_and_accounts_are_scoped_to_the_requested_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     account = await create_test_account(dummy_group.id)
     transaction = await create_test_purchase(
@@ -421,7 +420,6 @@ async def test_group_last_changed_is_not_touched_without_membership(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     own_account_id = await account_service.create_account(
         user=outsider,

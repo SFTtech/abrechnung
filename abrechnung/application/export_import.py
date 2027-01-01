@@ -6,7 +6,7 @@ from sftkit.database import Connection, Pool
 from sftkit.error import InvalidArgument
 from sftkit.service import Service, with_db_transaction
 
-from abrechnung.application.accounts import AccountService
+from abrechnung.application.accounts import AccountService, normalize_account_name
 from abrechnung.application.groups import GroupService
 from abrechnung.application.transactions import TransactionService
 from abrechnung.config import Config
@@ -28,6 +28,26 @@ from abrechnung.domain.users import User
 
 def _personal_account_to_export(account: PersonalAccount) -> PersonalAccountJsonExportV1:
     return PersonalAccountJsonExportV1(id=account.id, name=account.name, description=account.description)
+
+
+def _make_names_unique(names: list[str]) -> list[str]:
+    """
+    Appends a number to repeated names, as the names of personal accounts have to be unique. Exports of older groups
+    can contain duplicates.
+    """
+    reserved = {normalize_account_name(name) for name in names}
+    seen: set[str] = set()
+    result = []
+    for name in names:
+        unique_name = name
+        if normalize_account_name(name) in seen:
+            number = 2
+            while normalize_account_name(unique_name := f"{name.strip()} ({number})") in reserved:
+                number += 1
+            reserved.add(normalize_account_name(unique_name))
+        seen.add(normalize_account_name(unique_name))
+        result.append(unique_name)
+    return result
 
 
 def _clearing_account_to_export(account: ClearingAccount) -> ClearingAccountJsonExportV1:
@@ -134,7 +154,6 @@ class ExportImportService(Service[Config]):
                 description=group_details.description,
                 terms=group_details.terms,
                 currency_identifier=group_details.currency_identifier,
-                add_user_account_on_join=group_details.add_user_account_on_join,
             ),
             version=1,
         )
@@ -158,17 +177,17 @@ class ExportImportService(Service[Config]):
             name=dump.metadata.name,
             description=dump.metadata.description,
             currency_identifier=dump.metadata.currency_identifier,
-            add_user_account_on_join=dump.metadata.add_user_account_on_join,
             terms=dump.metadata.terms,
         )
-        for personal_account in dump.personal_accounts:
+        personal_account_names = _make_names_unique([account.name for account in dump.personal_accounts])
+        for personal_account, name in zip(dump.personal_accounts, personal_account_names, strict=True):
             account_id = await self.account_service.create_account(
                 conn=conn,
                 user=user,
                 group_id=group_id,
                 account=NewAccount(
                     type=AccountType.personal,
-                    name=personal_account.name,
+                    name=name,
                     description=personal_account.description,
                 ),
             )

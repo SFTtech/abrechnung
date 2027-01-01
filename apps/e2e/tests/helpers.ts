@@ -1,6 +1,7 @@
 import { expect, type Page, type APIRequestContext } from "@playwright/test";
 
 export const E2E_USER = { username: "e2e-user", password: "e2e-password-1" };
+export const E2E_JOINER = { username: "e2e-joiner", password: "e2e-password-2" };
 
 export async function login(page: Page, { username, password } = E2E_USER) {
     await page.goto("/login");

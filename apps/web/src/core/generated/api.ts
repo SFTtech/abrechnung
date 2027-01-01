@@ -98,7 +98,7 @@ const injectedRtkApi = api
                 query: (queryArg) => ({
                     url: `/api/v1/groups/join`,
                     method: "POST",
-                    body: queryArg.previewGroupPayload,
+                    body: queryArg.joinGroupPayload,
                 }),
                 invalidatesTags: ["groups"],
             }),
@@ -423,7 +423,7 @@ export type PreviewGroupApiArg = {
 };
 export type JoinGroupApiResponse = /** status 200 Successful Response */ Group;
 export type JoinGroupApiArg = {
-    previewGroupPayload: PreviewGroupPayload;
+    joinGroupPayload: JoinGroupPayload;
 };
 export type ListGroupsApiResponse = /** status 200 Successful Response */ Group[];
 export type ListGroupsApiArg = void;
@@ -705,6 +705,10 @@ export type CurrencyConversionRate = {
         [key: string]: number;
     };
 };
+export type SelectableAccount = {
+    id: number;
+    name: string;
+};
 export type GroupPreview = {
     id: number;
     is_already_member: boolean;
@@ -716,6 +720,7 @@ export type GroupPreview = {
     invite_single_use: boolean;
     invite_valid_until: string | null;
     invite_description: string;
+    selectable_accounts: SelectableAccount[];
 };
 export type PreviewGroupPayload = {
     invite_token: string;
@@ -727,7 +732,6 @@ export type Group = {
     description: string;
     currency_identifier: string;
     terms: string;
-    add_user_account_on_join: boolean;
     created_at: string;
     created_by: number;
     last_changed: string;
@@ -736,17 +740,20 @@ export type Group = {
     can_write: boolean;
     owned_account_id: number | null;
 };
+export type JoinGroupPayload = {
+    invite_token: string;
+    owned_account_id?: number | null;
+    new_account_name?: string | null;
+};
 export type GroupCreatePayload = {
     name: string;
     description?: string;
-    add_user_account_on_join?: boolean;
     terms?: string;
     currency_identifier: string;
 };
 export type GroupUpdatePayload = {
     name: string;
     description?: string;
-    add_user_account_on_join?: boolean;
     terms?: string;
 };
 export type GroupMember = {
@@ -803,7 +810,6 @@ export type GroupMetadataExportV1 = {
     description: string;
     currency_identifier: string;
     terms: string;
-    add_user_account_on_join: boolean;
 };
 export type PersonalAccountJsonExportV1 = {
     id: number;

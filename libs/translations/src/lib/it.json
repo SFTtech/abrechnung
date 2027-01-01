@@ -64,8 +64,7 @@
     "groups": {
         "create": {
             "import": "Importa gruppo",
-            "title": "Crea gruppo",
-            "addUserAccountOnJoinDescription": "Crea automaticamente un partecipante per ogni nuovo iscritto al gruppo"
+            "title": "Crea gruppo"
         },
         "list": {
             "tabTitle": "Abrechnung - Gruppi",

@@ -23,7 +23,6 @@
             "tabTitle": "{{groupName}} - إعدادات",
             "ownerDisclaimer": "أنت مالك هذه المجموعة",
             "terms": "الشروط",
-            "autoAddAccounts": "إضافة حسابات لأعضاء المجموعة الجدد تلقائيًا",
             "leaveGroup": "مغادرة المجموعة",
             "archiveGroup": "أرشفة المجموعة",
             "unarchiveGroup": "إلغاء أرشفة المجموعة",
@@ -50,7 +49,6 @@
             "join": "انضمام"
         },
         "create": {
-            "addUserAccountOnJoinDescription": "إضافة حسابات تلقائيًا لأعضاء المجموعة المنضمين حديثًا",
             "title": "إنشاء مجموعة",
             "import": "استيراد مجموعة",
             "importError": "حدث خطأ أثناء استيراد المجموعة: {{error}}"
