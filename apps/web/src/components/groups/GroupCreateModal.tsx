@@ -1,14 +1,5 @@
 import { createGroup, fetchGroup, fetchGroups } from "@abrechnung/redux";
-import {
-    Box,
-    Button,
-    Checkbox,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    FormControlLabel,
-} from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import * as React from "react";
 import { toast } from "react-toastify";
 import { z } from "zod";
@@ -27,7 +18,6 @@ const validationSchema = z.object({
     name: z.string({ error: (issue) => (issue.input === undefined ? "Name is required" : null) }),
     currency_identifier: z.string(),
     description: z.string().optional(),
-    addUserAccountOnJoin: z.boolean(),
 });
 
 type FormValues = z.infer<typeof validationSchema>;
@@ -36,7 +26,6 @@ const initialValues: FormValues = {
     name: "",
     description: "",
     currency_identifier: "EUR",
-    addUserAccountOnJoin: false,
 };
 
 interface Props {
@@ -103,7 +92,6 @@ export const GroupCreateModal: React.FC<Props> = ({ show, onClose }) => {
                     description: values.description,
                     currency_identifier: values.currency_identifier,
                     terms: "",
-                    add_user_account_on_join: values.addUserAccountOnJoin,
                 },
             })
         )
@@ -155,16 +143,6 @@ export const GroupCreateModal: React.FC<Props> = ({ show, onClose }) => {
                                 helperText={error?.message}
                             />
                         )}
-                    />
-                    <FormControlLabel
-                        label={t("groups.create.addUserAccountOnJoinDescription")}
-                        control={
-                            <Controller
-                                name="addUserAccountOnJoin"
-                                control={control}
-                                render={({ field }) => <Checkbox checked={field.value} {...field} />}
-                            />
-                        }
                     />
                     <DialogActions>
                         <Button type="submit" color="primary">

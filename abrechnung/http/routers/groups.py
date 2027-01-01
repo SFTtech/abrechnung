@@ -100,7 +100,6 @@ async def list_groups(
 class GroupUpdatePayload(BaseModel):
     name: str
     description: str = ""
-    add_user_account_on_join: bool = False
     terms: str = ""
 
 
@@ -119,7 +118,6 @@ async def create_group(
         name=payload.name,
         description=payload.description,
         currency_identifier=payload.currency_identifier,
-        add_user_account_on_join=payload.add_user_account_on_join,
         terms=payload.terms,
     )
 
@@ -159,7 +157,6 @@ async def update_group(
         group_id=group_id,
         name=payload.name,
         description=payload.description,
-        add_user_account_on_join=payload.add_user_account_on_join,
         terms=payload.terms,
     )
 

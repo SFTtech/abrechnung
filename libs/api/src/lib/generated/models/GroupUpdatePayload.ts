@@ -5,6 +5,5 @@
 export type GroupUpdatePayload = {
     name: string;
     description?: string;
-    add_user_account_on_join?: boolean;
     terms?: string;
 };

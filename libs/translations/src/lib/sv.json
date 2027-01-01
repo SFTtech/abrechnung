@@ -82,7 +82,6 @@
         "addGroup": "Lägg till grupp",
         "create": {
             "title": "Skapa grupp",
-            "addUserAccountOnJoinDescription": "Lägg automatiskt till konton för nya gruppmedlemmar",
             "import": "Importera grupp",
             "importError": "Ett fel uppstod vid import av gruppen: {{error}}"
         },
@@ -157,7 +156,6 @@
             "ownerDisclaimer": "Du äger den här gruppen",
             "readAccessDisclaimer": "Du har endast läsbehörighet till den här gruppen",
             "terms": "Villkor",
-            "autoAddAccounts": "Lägg automatiskt till konton för nya gruppmedlemmar",
             "leaveGroup": "Lämna gruppen",
             "leaveGroupConfirm": "Vill du verkligen lämna gruppen ”{{group.name}}”? Om du är den sista medlemmen som lämnar gruppen tas den bort och dess transaktioner går förlorade för alltid…",
             "archiveGroup": "Arkivera gruppen",

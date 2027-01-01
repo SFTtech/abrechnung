@@ -8,7 +8,6 @@ export type Group = {
     description: string;
     currency_identifier: string;
     terms: string;
-    add_user_account_on_join: boolean;
     created_at: string;
     created_by: number;
     last_changed: string;

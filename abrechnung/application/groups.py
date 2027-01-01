@@ -34,20 +34,18 @@ class GroupService(Service[Config]):
         name: str,
         description: str,
         currency_identifier: str,
-        add_user_account_on_join: bool,
         terms: str,
     ) -> int:
         if user.is_guest_user:
             raise AccessDenied("guest users are not allowed to create new groups")
 
         group_id = await conn.fetchval(
-            "insert into grp (name, description, currency_identifier, terms, add_user_account_on_join, created_by) "
-            "values ($1, $2, $3, $4, $5, $6) returning id",
+            "insert into grp (name, description, currency_identifier, terms, created_by) "
+            "values ($1, $2, $3, $4, $5) returning id",
             name,
             description,
             currency_identifier,
             terms,
-            add_user_account_on_join,
             user.id,
         )
         await conn.execute(
@@ -59,14 +57,6 @@ class GroupService(Service[Config]):
             True,
             "group founder",
         )
-
-        if add_user_account_on_join:
-            await AccountService.insert_account(
-                conn=conn,
-                user=user,
-                group_id=group_id,
-                account=NewAccount(type=AccountType.personal, name=user.username),
-            )
 
         await create_group_log(conn=conn, group_id=group_id, user=user, type="group-created")
         await create_group_log(
@@ -141,8 +131,7 @@ class GroupService(Service[Config]):
     async def _fetch_invite(self, conn: Connection, invite_token: str):
         return await conn.fetchrow(
             "select gi.id, gi.group_id, gi.created_by, gi.single_use, gi.join_as_editor, gi.description, "
-            "gi.valid_until, coalesce(gi.valid_until <= now(), false) as is_expired, grp.archived as is_archived, "
-            "grp.add_user_account_on_join "
+            "gi.valid_until, coalesce(gi.valid_until <= now(), false) as is_expired, grp.archived as is_archived "
             "from group_invite gi join grp on grp.id = gi.group_id "
             "where gi.token = $1",
             invite_token,
@@ -183,9 +172,6 @@ class GroupService(Service[Config]):
         )
         if user_is_already_member:
             raise InvalidArgument("User is already a member of this group")
-
-        if invite["add_user_account_on_join"] and owned_account_id is None and new_account_name is None:
-            new_account_name = user.username
 
         if owned_account_id is not None:
             selectable_accounts = await self._list_selectable_accounts(conn=conn, group_id=invite["group_id"])
@@ -261,16 +247,14 @@ class GroupService(Service[Config]):
         group_id: int,
         name: str,
         description: str,
-        add_user_account_on_join: bool,
         terms: str,
     ):
         await conn.execute(
-            "update grp set name = $2, description = $3, terms = $4, add_user_account_on_join = $5 where grp.id = $1",
+            "update grp set name = $2, description = $3, terms = $4 where grp.id = $1",
             group_id,
             name,
             description,
             terms,
-            add_user_account_on_join,
         )
         await create_group_log(conn=conn, group_id=group_id, user=user, type="group-updated", data={"name": name})
 

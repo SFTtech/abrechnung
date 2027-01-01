@@ -86,8 +86,7 @@
         "create": {
             "title": "Créer un groupe",
             "import": "Importer un groupe",
-            "importError": "Une erreur s'est produite lors de l'importation du groupe : {{error}}",
-            "addUserAccountOnJoinDescription": "Ajouter automatiquement des comptes pour les nouveaux membres du groupe"
+            "importError": "Une erreur s'est produite lors de l'importation du groupe : {{error}}"
         },
         "delete": {
             "title": "Supprimer le groupe",
@@ -125,7 +124,6 @@
             "ownerDisclaimer": "Vous êtes propriétaire de ce groupe",
             "readAccessDisclaimer": "Vous n'avez qu'un accès en lecture à ce groupe",
             "terms": "Conditions générales",
-            "autoAddAccounts": "Ajouter automatiquement des comptes pour les nouveaux membres du groupe",
             "leaveGroup": "Quitter le groupe",
             "leaveGroupConfirm": "Êtes-vous sûr de vouloir quitter le groupe « {{group.name}} » ? Si vous êtes le dernier membre à quitter ce groupe, il sera supprimé et ses transactions seront perdues à jamais…",
             "archiveGroup": "Archived le groupe",

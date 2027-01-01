@@ -732,7 +732,6 @@ export type Group = {
     description: string;
     currency_identifier: string;
     terms: string;
-    add_user_account_on_join: boolean;
     created_at: string;
     created_by: number;
     last_changed: string;
@@ -749,14 +748,12 @@ export type JoinGroupPayload = {
 export type GroupCreatePayload = {
     name: string;
     description?: string;
-    add_user_account_on_join?: boolean;
     terms?: string;
     currency_identifier: string;
 };
 export type GroupUpdatePayload = {
     name: string;
     description?: string;
-    add_user_account_on_join?: boolean;
     terms?: string;
 };
 export type GroupMember = {
@@ -813,7 +810,6 @@ export type GroupMetadataExportV1 = {
     description: string;
     currency_identifier: string;
     terms: string;
-    add_user_account_on_join: boolean;
 };
 export type PersonalAccountJsonExportV1 = {
     id: number;

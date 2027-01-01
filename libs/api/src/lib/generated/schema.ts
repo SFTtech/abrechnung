@@ -134,7 +134,6 @@ export const Group = z.object({
     description: z.string(),
     currency_identifier: z.string(),
     terms: z.string(),
-    add_user_account_on_join: z.boolean(),
     created_at: z.string(),
     created_by: z.number(),
     last_changed: z.string(),
@@ -148,7 +147,6 @@ export type GroupCreatePayload = z.infer<typeof GroupCreatePayload>;
 export const GroupCreatePayload = z.object({
     name: z.string(),
     description: z.union([z.string(), z.undefined()]).optional(),
-    add_user_account_on_join: z.union([z.boolean(), z.undefined()]).optional(),
     terms: z.union([z.string(), z.undefined()]).optional(),
     currency_identifier: z.string(),
 });
@@ -170,7 +168,6 @@ export const GroupMetadataExportV1 = z.object({
     description: z.string(),
     currency_identifier: z.string(),
     terms: z.string(),
-    add_user_account_on_join: z.boolean(),
 });
 
 export type PersonalAccountJsonExportV1 = z.infer<typeof PersonalAccountJsonExportV1>;
@@ -274,7 +271,6 @@ export type GroupUpdatePayload = z.infer<typeof GroupUpdatePayload>;
 export const GroupUpdatePayload = z.object({
     name: z.string(),
     description: z.union([z.string(), z.undefined()]).optional(),
-    add_user_account_on_join: z.union([z.boolean(), z.undefined()]).optional(),
     terms: z.union([z.string(), z.undefined()]).optional(),
 });
 

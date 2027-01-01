@@ -134,7 +134,6 @@ class ExportImportService(Service[Config]):
                 description=group_details.description,
                 terms=group_details.terms,
                 currency_identifier=group_details.currency_identifier,
-                add_user_account_on_join=group_details.add_user_account_on_join,
             ),
             version=1,
         )
@@ -158,7 +157,6 @@ class ExportImportService(Service[Config]):
             name=dump.metadata.name,
             description=dump.metadata.description,
             currency_identifier=dump.metadata.currency_identifier,
-            add_user_account_on_join=dump.metadata.add_user_account_on_join,
             terms=dump.metadata.terms,
         )
         for personal_account in dump.personal_accounts:

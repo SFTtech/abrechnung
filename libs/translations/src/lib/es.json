@@ -151,7 +151,6 @@
             "ownerDisclaimer": "Eres líder de este grupo",
             "readAccessDisclaimer": "Tienes acceso de solo lectura a este grupo",
             "terms": "Términos",
-            "autoAddAccounts": "Añade cuentas para miembros nuevos automáticamente",
             "header": "Ajustes",
             "leaveGroup": "Salir del grupo",
             "archiveGroupConfirm": "¿Seguro que quieres archivar el grupo «{{group.name}}»? Los grupos archivados no admiten modificaciones y se ocultarán de listas de grupos. Solo un líder puede revertir esta acción.",
@@ -183,7 +182,6 @@
             "title": "Borrar grupo"
         },
         "create": {
-            "addUserAccountOnJoinDescription": "Agregar cuentas automáticamente para los miembros recién incorporados al grupo",
             "title": "Crear grupo",
             "import": "Importar Grupo",
             "importError": "Ocurrió un error durante importación de grupo: {{error}}"

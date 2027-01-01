@@ -82,7 +82,6 @@
         "addGroup": "Add Group",
         "create": {
             "title": "Create Group",
-            "addUserAccountOnJoinDescription": "Automatically add accounts for newly joined group members",
             "import": "Import Group",
             "importError": "An error occurred during group import: {{error}}"
         },
@@ -157,7 +156,6 @@
             "ownerDisclaimer": "You are an owner of this group",
             "readAccessDisclaimer": "You only have read access to this group",
             "terms": "Terms",
-            "autoAddAccounts": "Automatically add accounts for newly joined group members",
             "leaveGroup": "Leave Group",
             "leaveGroupConfirm": "Are you sure you want to leave the group \"{{group.name}}\"? If you are the last member to leave this group it will be deleted and its transactions will be lost forever…",
             "archiveGroup": "Archive Group",

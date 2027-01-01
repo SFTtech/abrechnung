@@ -5,7 +5,7 @@
 [Compare the full difference.](https://github.com/SFTtech/abrechnung/compare/v1.10.1...HEAD)
 
 - fix balances of transactions in a foreign currency that are split by amount
-- when joining a group, select which existing account is yours or create a new one
+- when joining a group, select which existing account is yours or create a new one. This replaces the group setting to automatically add accounts for new members
 
 ## 1.10.1 (2026-12-27)
 

@@ -5,7 +5,7 @@
         "description": "description",
         "currency_identifier": "EUR",
         "terms": "terms",
-        "add_user_account_on_join": false
+        "add_user_account_on_join": true
     },
     "personal_accounts": [
         {

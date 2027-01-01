@@ -150,7 +150,6 @@ async def dummy_group(group_service: GroupService, dummy_user: User) -> Group:
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     return await group_service.get_group(user=dummy_user, group_id=group_id)
 

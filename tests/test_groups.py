@@ -122,7 +122,6 @@ async def test_archive_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
 
     await group_service.archive_group(user=dummy_user, group_id=group_id)
@@ -143,7 +142,6 @@ async def test_delete_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
 
     await group_service.delete_group(user=dummy_user, group_id=group_id)
@@ -162,7 +160,6 @@ async def test_delete_group_fails_multiple_members(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     await db_pool.execute("insert into group_membership (group_id, user_id) values ($1, $2)", group_id, user2.id)
 
@@ -183,7 +180,6 @@ async def test_owned_account_must_belong_to_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     victim_group_id = await group_service.create_group(
         user=dummy_user,
@@ -191,7 +187,6 @@ async def test_owned_account_must_belong_to_group(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     new_account = NewAccount(type=AccountType.personal, name="acc", description="")
     victim_account_id = await account_service.create_account(
@@ -231,7 +226,6 @@ async def test_owned_account_foreign_group_rejected_by_database(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     foreign_account = await create_test_account(other_group_id)
     own_account = await create_test_account(dummy_group.id)
@@ -333,9 +327,7 @@ async def test_archived_group_is_read_only(
         group_service.update_member_owned_account(
             user=editor, group_id=gid, member_id=editor.id, owned_account_id=account.id
         ),
-        group_service.update_group(
-            user=dummy_user, group_id=gid, name="renamed", description="", add_user_account_on_join=False, terms=""
-        ),
+        group_service.update_group(user=dummy_user, group_id=gid, name="renamed", description="", terms=""),
         group_service.join_group(user=joiner, invite_token=str(invite.token)),
     ]
     for write in writes:
@@ -370,7 +362,6 @@ async def test_archived_group_can_be_deleted_by_its_owner(
         description="description",
         currency_identifier="EUR",
         terms="terms",
-        add_user_account_on_join=False,
     )
     await group_service.archive_group(user=dummy_user, group_id=group_id)
 
@@ -567,6 +558,13 @@ async def _create_invite(
     return invite.token
 
 
+async def test_group_creation_does_not_create_an_account(
+    account_service: AccountService, dummy_group: Group, dummy_user: User
+):
+    assert await account_service.list_accounts(user=dummy_user, group_id=dummy_group.id) == []
+    assert dummy_group.owned_account_id is None
+
+
 async def test_join_without_account(
     group_service: GroupService,
     account_service: AccountService,
@@ -667,12 +665,7 @@ async def test_join_rejects_unselectable_accounts(
     deleted_account = await create_test_account(dummy_group.id)
     await account_service.delete_account(user=dummy_user, group_id=dummy_group.id, account_id=deleted_account.id)
     other_group_id = await group_service.create_group(
-        user=dummy_user,
-        name="other",
-        description="",
-        currency_identifier="EUR",
-        add_user_account_on_join=False,
-        terms="",
+        user=dummy_user, name="other", description="", currency_identifier="EUR", terms=""
     )
     foreign_account = await create_test_account(other_group_id)
 
@@ -747,18 +740,3 @@ async def test_preview_only_lists_accounts_for_users_with_usable_invite(
 
     await group_service.archive_group(user=dummy_user, group_id=dummy_group.id)
     assert (await group_service.preview_group(user=joiner, invite_token=token)).selectable_accounts == []
-
-
-async def test_join_without_choice_respects_group_setting(
-    group_service: GroupService, account_service: AccountService, dummy_user: User, create_test_user: CreateTestUser
-):
-    group_id = await group_service.create_group(
-        user=dummy_user, name="g", description="", currency_identifier="EUR", add_user_account_on_join=True, terms=""
-    )
-    token = await _create_invite(group_service, dummy_user, group_id)
-    joiner, _ = await create_test_user()
-    await group_service.join_group(user=joiner, invite_token=token)
-
-    group = await group_service.get_group(user=joiner, group_id=group_id)
-    accounts = await account_service.list_accounts(user=joiner, group_id=group_id)
-    assert [a.name for a in accounts if a.id == group.owned_account_id] == [joiner.username]

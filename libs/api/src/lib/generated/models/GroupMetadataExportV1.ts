@@ -7,5 +7,4 @@ export type GroupMetadataExportV1 = {
     description: string;
     currency_identifier: string;
     terms: string;
-    add_user_account_on_join: boolean;
 };

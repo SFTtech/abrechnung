@@ -50,7 +50,6 @@ async def main(
         name=group_name,
         description="",
         currency_identifier="EUR",
-        add_user_account_on_join=False,
         terms="",
     )
 

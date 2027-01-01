@@ -63,7 +63,6 @@ class GroupMetadataExportV1(BaseModel):
     description: str
     currency_identifier: str
     terms: str
-    add_user_account_on_join: bool
 
 
 class GroupJsonExportV1(BaseModel):

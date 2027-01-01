@@ -66,7 +66,6 @@ async def test_basic_json_export_import(
     assert new_group.description == dummy_group.description
     assert new_group.currency_identifier == dummy_group.currency_identifier
     assert new_group.terms == dummy_group.terms
-    assert new_group.add_user_account_on_join == dummy_group.add_user_account_on_join
 
     accounts = await account_service.list_accounts(user=dummy_user, group_id=group_id)
     assert len(accounts) == 3
