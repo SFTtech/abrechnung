@@ -21,8 +21,8 @@ import { useTranslation } from "react-i18next";
 import { useFormatCurrency, useIsSmallScreen } from "@/hooks";
 import { CurrencyIdentifier, getCurrencySymbolForIdentifier } from "@abrechnung/core";
 import { Navigate } from "react-router";
-import { AddPhotoAlternate } from "@mui/icons-material";
-import { ImageUploadDialog } from "./attachments/ImageUploadDialog";
+import { AttachFile } from "@mui/icons-material";
+import { AttachmentUploadDialog } from "./attachments/AttachmentUploadDialog";
 import { api } from "@/core/api";
 
 interface Props {
@@ -184,10 +184,14 @@ export const TransactionMetadata: React.FC<Props> = ({
                     />
                     {transaction.is_wip && (
                         <>
-                            <IconButton color="primary" onClick={() => setShowUploadDialog(true)}>
-                                <AddPhotoAlternate fontSize="large" />
+                            <IconButton
+                                color="primary"
+                                aria-label={t("attachments.add")}
+                                onClick={() => setShowUploadDialog(true)}
+                            >
+                                <AttachFile fontSize="large" />
                             </IconButton>
-                            <ImageUploadDialog
+                            <AttachmentUploadDialog
                                 groupId={groupId}
                                 transactionId={transaction.id}
                                 show={showUploadDialog}

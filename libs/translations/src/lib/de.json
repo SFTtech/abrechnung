@@ -195,9 +195,14 @@
             "description": "Sind Sie sicher, dass Sie die Gruppe {{groupName}} löschen möchten?"
         }
     },
+    "attachments": {
+        "add": "Anhang hinzufügen",
+        "chooseFile": "Datei auswählen",
+        "open": "Öffnen",
+        "download": "Herunterladen",
+        "fileTooLarge": "Die Datei ist zu groß, maximal sind {{maxSize}} KB möglich"
+    },
     "images": {
-        "uploadImage": "Bild hochladen",
-        "chooseImage": "Bild auswählen",
         "compressing": "komprimieren ..",
         "filename": "Dateiname"
     },

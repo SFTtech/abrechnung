@@ -208,3 +208,45 @@ async def test_file_upload(
     )
     assert len(transaction.files) == 1
     assert transaction.files[0].deleted
+
+
+async def test_pdf_upload(
+    account_service: AccountService, transaction_service: TransactionService, dummy_group: Group, dummy_user: User
+):
+    account1_id, account2_id = await _create_accounts(account_service, dummy_group, dummy_user, 2)
+    pdf_content = b"%PDF-1.7\n%%EOF\n"
+    transaction_id = await transaction_service.create_transaction(
+        user=dummy_user,
+        group_id=dummy_group.id,
+        transaction=NewTransaction(
+            type=TransactionType.purchase,
+            name="foo",
+            description="foo",
+            billed_at=datetime.now().date(),
+            currency_identifier="EUR",
+            currency_conversion_rate=1.0,
+            tags=[],
+            value=33,
+            debitor_shares={account1_id: 1.0},
+            creditor_shares={account2_id: 1.0},
+            split_mode=SplitMode.shares,
+            new_files=[
+                NewFile(
+                    filename="invoice",
+                    mime_type="application/pdf",
+                    content=base64.b64encode(pdf_content).decode("ascii"),
+                )
+            ],
+        ),
+    )
+    transaction = await transaction_service.get_transaction(
+        user=dummy_user, group_id=dummy_group.id, transaction_id=transaction_id
+    )
+    assert len(transaction.files) == 1
+    assert transaction.files[0].blob_id is not None
+
+    mime_type, retrieved_file = await transaction_service.read_file_contents(
+        user=dummy_user, file_id=transaction.files[0].id, blob_id=transaction.files[0].blob_id
+    )
+    assert mime_type == "application/pdf"
+    assert retrieved_file == pdf_content

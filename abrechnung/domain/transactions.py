@@ -3,7 +3,7 @@ from enum import Enum
 
 from pydantic import BaseModel, field_validator, model_validator
 
-ALLOWED_FILETYPES = ["image/jpeg", "image/png", "image/bmp", "image/webp"]
+ALLOWED_FILETYPES = ["image/jpeg", "image/png", "image/bmp", "image/webp", "application/pdf"]
 
 
 class TransactionType(Enum):

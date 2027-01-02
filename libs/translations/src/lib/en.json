@@ -195,9 +195,14 @@
             "createdSuccessfully": "Successfully created invite token"
         }
     },
+    "attachments": {
+        "add": "Add Attachment",
+        "chooseFile": "Choose File",
+        "open": "Open",
+        "download": "Download",
+        "fileTooLarge": "File is too large, the maximum is {{maxSize}} KB"
+    },
     "images": {
-        "uploadImage": "Upload Image",
-        "chooseImage": "Choose Image",
         "compressing": "compressing ..",
         "filename": "File Name"
     },
