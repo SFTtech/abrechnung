@@ -147,7 +147,11 @@ test.describe("joining a group", () => {
         await page.getByRole("button", { name: "Join" }).click();
         await expect(page).not.toHaveURL(/\/invite\//);
 
-        await page.goto(`/groups/${group.id}/detail`);
+        // navigate within the app: after a reload it renders from the cached group list, which may not contain the
+        // new group yet, and redirects to the 404 page
+        const navigation = page.getByRole("navigation");
+        await navigation.locator(`a[href$="groups/${group.id}"]`).click();
+        await navigation.getByRole("link", { name: "Settings", exact: true }).click();
         const select = page.getByRole("combobox", { name: /this account is you/i });
         await expect(select).toHaveText("Ben");
         await select.click();

@@ -33,7 +33,7 @@ async function createGroup(request: APIRequestContext, name: string) {
     return `/groups/${group.id}/transactions/${transaction.id}`;
 }
 
-/** the data is created before logging in, as the web app only loads the group list on startup */
+/** the data is created before logging in, as the web app shows a 404 page for groups missing from its cached list */
 async function openNewPurchase(page: Page, request: APIRequestContext, groupName: string) {
     const url = await createGroup(request, groupName);
     await login(page);
