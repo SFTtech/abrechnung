@@ -114,7 +114,7 @@ test.describe("transaction attachments", () => {
         await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
     });
 
-    test("images can still be attached", async ({ page, request }) => {
+    test("an image can be attached and downloaded", async ({ page, request }) => {
         await openNewPurchase(page, request, "image attachment");
         await editButton(page).click();
         await page.getByRole("button", { name: "Add Attachment" }).click();
@@ -123,6 +123,12 @@ test.describe("transaction attachments", () => {
         await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
         await save(page);
         await page.reload();
-        await expect(page.getByRole("img", { name: "receipt" })).toHaveAttribute("src", /^blob:/);
+        const image = page.getByRole("img", { name: "receipt" });
+        await expect(image).toHaveAttribute("src", /^blob:/);
+
+        await image.click();
+        const download = page.waitForEvent("download");
+        await page.getByRole("dialog").getByRole("link", { name: "Download" }).click();
+        expect((await download).suggestedFilename()).toBe("receipt.png");
     });
 });

@@ -2,7 +2,7 @@ import { api } from "@/core/api";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { selectTransactionFiles, wipFileDeleted } from "@abrechnung/redux";
 import { FileAttachment, Transaction } from "@abrechnung/types";
-import { PDF_MIME_TYPE } from "@abrechnung/utils";
+import { PDF_MIME_TYPE, attachmentDownloadName } from "@abrechnung/utils";
 import { Delete, Download, OpenInNew, PictureAsPdf } from "@mui/icons-material";
 import {
     Button,
@@ -147,23 +147,26 @@ export const FileGallery: React.FC<FileGalleryProps> = ({ groupId, transaction }
                 </DialogContent>
                 <DialogActions>
                     {shownAttachment?.meta.mime_type === PDF_MIME_TYPE && (
-                        <>
-                            <Button
-                                startIcon={<OpenInNew />}
-                                href={shownAttachment.objectUrl}
-                                target="_blank"
-                                rel="noopener"
-                            >
-                                {t("attachments.open")}
-                            </Button>
-                            <Button
-                                startIcon={<Download />}
-                                href={shownAttachment.objectUrl}
-                                download={`${shownAttachment.meta.filename}.pdf`}
-                            >
-                                {t("attachments.download")}
-                            </Button>
-                        </>
+                        <Button
+                            startIcon={<OpenInNew />}
+                            href={shownAttachment.objectUrl}
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            {t("attachments.open")}
+                        </Button>
+                    )}
+                    {shownAttachment && (
+                        <Button
+                            startIcon={<Download />}
+                            href={shownAttachment.objectUrl}
+                            download={attachmentDownloadName(
+                                shownAttachment.meta.filename,
+                                shownAttachment.meta.mime_type
+                            )}
+                        >
+                            {t("attachments.download")}
+                        </Button>
                     )}
                     {transaction.is_wip && (
                         <Button
