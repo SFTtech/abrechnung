@@ -63,6 +63,21 @@ api:
 
 In most cases there is no need to adjust the `host`, `port` or `id` options.
 
+### Attachment Size
+
+Images and PDF files can be attached to transactions. Each file may be at most 1024 KiB by default, which can be
+changed with the `max_uploadable_file_size` option (in KiB).
+
+```yaml
+api:
+    max_uploadable_file_size: 5120
+```
+
+Attachments are stored in the database and sent base64 encoded as part of the transaction, which makes the request
+about a third larger than the files in it. The shipped nginx configuration accepts requests of up to 10 MB
+(`client_max_body_size`). If you raise the file size limit, or maintain your own reverse proxy configuration, make sure
+the proxy accepts requests of that size.
+
 ## E-Mail Delivery
 
 To setup E-Mail delivery adjust the `email` config section to fit your use case. An example might look like

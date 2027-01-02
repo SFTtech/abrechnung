@@ -43,6 +43,8 @@ class FrontendConfig(BaseModel):
     imprint_url: str | None = None
     source_code_url: str
     issue_tracker_url: str
+    # maximum size of a single transaction attachment in KiB
+    max_uploadable_file_size: int
 
 
 @router.get("/config", response_model=FrontendConfig, operation_id="get_frontend_config")
@@ -52,5 +54,6 @@ async def get_frontend_config(config: Config = Depends(get_config)):
         imprint_url=config.service.imprint_url,
         source_code_url=config.service.source_code_url,
         issue_tracker_url=config.service.issue_tracker_url,
+        max_uploadable_file_size=config.api.max_uploadable_file_size,
     )
     return cfg

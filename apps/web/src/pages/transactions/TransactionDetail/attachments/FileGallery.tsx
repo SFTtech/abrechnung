@@ -2,9 +2,11 @@ import { api } from "@/core/api";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { selectTransactionFiles, wipFileDeleted } from "@abrechnung/redux";
 import { FileAttachment, Transaction } from "@abrechnung/types";
-import { Delete } from "@mui/icons-material";
+import { PDF_MIME_TYPE, attachmentDownloadName } from "@abrechnung/utils";
+import { Delete, Download, OpenInNew, PictureAsPdf } from "@mui/icons-material";
 import {
     Button,
+    ButtonBase,
     Dialog,
     DialogActions,
     DialogContent,
@@ -20,7 +22,7 @@ import { useTranslation } from "react-i18next";
 
 type Attachment = {
     meta: FileAttachment;
-    objectUrl?: string;
+    objectUrl: string;
 };
 
 const useAttachments = ({ groupId, transaction }: { groupId: number; transaction: Transaction }) => {
@@ -33,25 +35,15 @@ const useAttachments = ({ groupId, transaction }: { groupId: number; transaction
             const atts = await Promise.all(
                 storeAttachments.map(async (attachment): Promise<Attachment | null> => {
                     if (attachment.type === "new") {
-                        return {
-                            meta: attachment,
-                        };
+                        // browsers refuse to open data urls in a new tab, therefore convert them to object urls
+                        const blob = await (await fetch(attachment.content)).blob();
+                        return { meta: attachment, objectUrl: URL.createObjectURL(blob) };
                     }
                     if (attachment.blob_id == null) {
                         return null;
                     }
-                    const blob = await api.fetchFile(attachment.id, attachment.blob_id).then((objectUrl) => {
-                        return {
-                            fileId: attachment.id,
-                            blobId: attachment.blob_id,
-                            objectUrl,
-                        };
-                    });
-
-                    return {
-                        meta: attachment,
-                        objectUrl: blob.objectUrl,
-                    };
+                    const objectUrl = await api.fetchFile(attachment.id, attachment.blob_id);
+                    return { meta: attachment, objectUrl };
                 })
             );
             setAttachments(atts.filter((a) => a != null));
@@ -83,7 +75,7 @@ const previewImageStyle: React.CSSProperties = {
 export const FileGallery: React.FC<FileGalleryProps> = ({ groupId, transaction }) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
-    const [shownImage, setShownImage] = useState<Attachment | null>(null);
+    const [shownAttachment, setShownAttachment] = useState<Attachment | null>(null);
 
     const attachments = useAttachments({
         groupId,
@@ -92,7 +84,7 @@ export const FileGallery: React.FC<FileGalleryProps> = ({ groupId, transaction }
 
     const deleteFile = (attachment: Attachment) => {
         dispatch(wipFileDeleted({ groupId, transactionId: transaction.id, fileId: attachment.meta.id }));
-        setShownImage(null);
+        setShownAttachment(null);
     };
 
     return (
@@ -100,21 +92,20 @@ export const FileGallery: React.FC<FileGalleryProps> = ({ groupId, transaction }
             <ImageList sx={{ padding: 1 }} cols={3} rowHeight={150} gap={4}>
                 {attachments.map((attachment) => (
                     <ImageListItem key={attachment.meta.id}>
-                        {attachment.meta.type === "new" ? (
-                            <img
-                                style={{ cursor: "pointer" }}
-                                onClick={() => setShownImage(attachment)}
-                                src={attachment.meta.content}
-                                alt={attachment.meta.filename.split(".")[0]}
-                                loading="lazy"
-                            />
+                        {attachment.meta.mime_type === PDF_MIME_TYPE ? (
+                            <ButtonBase
+                                onClick={() => setShownAttachment(attachment)}
+                                aria-label={attachment.meta.filename}
+                                sx={{ height: "100%", backgroundColor: "action.hover" }}
+                            >
+                                <PictureAsPdf color="action" sx={{ fontSize: 64 }} />
+                            </ButtonBase>
                         ) : (
                             <img
                                 style={{ cursor: "pointer" }}
-                                onClick={() => setShownImage(attachment)}
+                                onClick={() => setShownAttachment(attachment)}
                                 src={attachment.objectUrl}
-                                srcSet={attachment.objectUrl}
-                                alt={attachment.meta.filename.split(".")[0]}
+                                alt={attachment.meta.filename}
                                 loading="lazy"
                             />
                         )}
@@ -129,8 +120,8 @@ export const FileGallery: React.FC<FileGalleryProps> = ({ groupId, transaction }
                     </ImageListItem>
                 ))}
             </ImageList>
-            <Dialog open={shownImage != null} onClose={() => setShownImage(null)} scroll="body">
-                {shownImage && <DialogTitle>{shownImage.meta.filename.split(".")[0]}</DialogTitle>}
+            <Dialog open={shownAttachment != null} onClose={() => setShownAttachment(null)} scroll="body">
+                {shownAttachment && <DialogTitle>{shownAttachment.meta.filename}</DialogTitle>}
 
                 <DialogContent>
                     <Grid
@@ -141,37 +132,53 @@ export const FileGallery: React.FC<FileGalleryProps> = ({ groupId, transaction }
                             position: "relative",
                         }}
                     >
-                        {shownImage &&
-                            (shownImage.meta.type === "new" ? (
-                                <img
-                                    style={previewImageStyle}
-                                    src={shownImage.meta.content}
-                                    alt={shownImage.meta.filename}
-                                    loading="lazy"
-                                />
+                        {shownAttachment &&
+                            (shownAttachment.meta.mime_type === PDF_MIME_TYPE ? (
+                                <PictureAsPdf color="action" sx={{ fontSize: 128 }} />
                             ) : (
                                 <img
                                     style={previewImageStyle}
-                                    src={shownImage.objectUrl}
-                                    srcSet={shownImage.objectUrl}
-                                    alt={shownImage.meta.filename}
+                                    src={shownAttachment.objectUrl}
+                                    alt={shownAttachment.meta.filename}
                                     loading="lazy"
                                 />
                             ))}
                     </Grid>
                 </DialogContent>
-                {transaction.is_wip && (
-                    <DialogActions>
+                <DialogActions>
+                    {shownAttachment?.meta.mime_type === PDF_MIME_TYPE && (
+                        <Button
+                            startIcon={<OpenInNew />}
+                            href={shownAttachment.objectUrl}
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            {t("attachments.open")}
+                        </Button>
+                    )}
+                    {shownAttachment && (
+                        <Button
+                            startIcon={<Download />}
+                            href={shownAttachment.objectUrl}
+                            download={attachmentDownloadName(
+                                shownAttachment.meta.filename,
+                                shownAttachment.meta.mime_type
+                            )}
+                        >
+                            {t("attachments.download")}
+                        </Button>
+                    )}
+                    {transaction.is_wip && (
                         <Button
                             startIcon={<Delete />}
-                            onClick={() => shownImage && deleteFile(shownImage)}
+                            onClick={() => shownAttachment && deleteFile(shownAttachment)}
                             variant="outlined"
                             color="error"
                         >
                             {t("common.delete")}
                         </Button>
-                    </DialogActions>
-                )}
+                    )}
+                </DialogActions>
             </Dialog>
         </>
     );

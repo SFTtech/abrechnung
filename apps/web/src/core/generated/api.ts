@@ -995,6 +995,7 @@ export type FrontendConfig = {
     imprint_url?: string | null;
     source_code_url: string;
     issue_tracker_url: string;
+    max_uploadable_file_size: number;
 };
 export const {
     useListTransactionsQuery,

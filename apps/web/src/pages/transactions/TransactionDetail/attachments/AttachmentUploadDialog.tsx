@@ -1,6 +1,6 @@
 import { NewFile } from "@abrechnung/api";
 import { wipFileAdded } from "@abrechnung/redux";
-import { toBase64 } from "@abrechnung/utils";
+import { PDF_MIME_TYPE, attachmentNameFromFileName, sanitizeAttachmentName, toBase64 } from "@abrechnung/utils";
 import {
     Alert,
     Box,
@@ -13,9 +13,11 @@ import {
     TextField,
     Typography,
 } from "@mui/material";
+import { PictureAsPdf } from "@mui/icons-material";
 import imageCompression from "browser-image-compression";
 import React, { useState } from "react";
 import { useAppDispatch } from "@/store";
+import { useConfig } from "@/core/config";
 import placeholderImg from "./PlaceholderImage.svg";
 import { useTranslation } from "react-i18next";
 
@@ -26,7 +28,7 @@ interface Props {
     onClose: () => void;
 }
 
-const MAX_FILESIZE_MB = 1;
+const MAX_IMAGE_SIZE_MB = 1;
 
 // keep the aspect ratio of the selected image, but never grow beyond the dialog / viewport
 const previewImageStyle: React.CSSProperties = {
@@ -37,9 +39,11 @@ const previewImageStyle: React.CSSProperties = {
     objectFit: "contain",
 };
 
-export const ImageUploadDialog: React.FC<Props> = ({ groupId, transactionId, show, onClose }) => {
+export const AttachmentUploadDialog: React.FC<Props> = ({ groupId, transactionId, show, onClose }) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
+    // configured on the server in KiB
+    const { max_uploadable_file_size: maxFileSizeKiB } = useConfig();
     const [selectedFile, setSelectedFile] = useState<NewFile | undefined>(undefined);
     const [compressionProgress, setCompressionProgress] = useState<number | undefined>(undefined);
     const [error, setError] = useState<string | undefined>(undefined);
@@ -47,7 +51,7 @@ export const ImageUploadDialog: React.FC<Props> = ({ groupId, transactionId, sho
     const compressImage = async (file: File): Promise<File | undefined> => {
         setCompressionProgress(0);
         const options = {
-            maxSizeMB: MAX_FILESIZE_MB,
+            maxSizeMB: Math.min(MAX_IMAGE_SIZE_MB, maxFileSizeKiB / 1024),
             useWebWorker: true,
             onProgress: setCompressionProgress,
         };
@@ -65,25 +69,32 @@ export const ImageUploadDialog: React.FC<Props> = ({ groupId, transactionId, sho
 
     const selectFile: React.ChangeEventHandler<HTMLInputElement> = async (event) => {
         const file = event.target.files?.[0];
+        // allow selecting the same file again, e.g. after an error
+        event.target.value = "";
         if (!file) {
             return;
         }
-        const strippedFilename = file.name.split(".")[0];
-        const renamedFile = new File([file], strippedFilename, { type: file.type });
-        const compressedFile = await compressImage(renamedFile);
-        if (!compressedFile) {
+        setError(undefined);
+        setSelectedFile(undefined);
+        const renamedFile = new File([file], attachmentNameFromFileName(file.name), { type: file.type });
+        // only images can be shrunk in the browser
+        const preparedFile = file.type === PDF_MIME_TYPE ? renamedFile : await compressImage(renamedFile);
+        if (!preparedFile) {
+            return;
+        }
+        if (preparedFile.size > maxFileSizeKiB * 1024) {
+            setError(t("attachments.fileTooLarge", { maxSize: maxFileSizeKiB }));
             return;
         }
         try {
-            const imageAsBase64 = await toBase64(compressedFile);
+            const content = await toBase64(preparedFile);
             setSelectedFile({
-                content: imageAsBase64,
-                filename: compressedFile.name,
-                mime_type: compressedFile.type,
+                content,
+                filename: preparedFile.name,
+                mime_type: preparedFile.type,
             });
         } catch (e) {
-            setError(`Error during image upload: ${(e as any).message}`);
-            setSelectedFile(undefined);
+            setError(`Error during file upload: ${(e as any).message}`);
         }
     };
 
@@ -96,7 +107,7 @@ export const ImageUploadDialog: React.FC<Props> = ({ groupId, transactionId, sho
                 return prev;
             }
 
-            return { ...prev, filename: event.target.value };
+            return { ...prev, filename: sanitizeAttachmentName(event.target.value) };
         });
     };
 
@@ -113,13 +124,15 @@ export const ImageUploadDialog: React.FC<Props> = ({ groupId, transactionId, sho
 
     return (
         <Dialog open={show} onClose={onClose} scroll="body">
-            <DialogTitle>{t("images.uploadImage")}</DialogTitle>
+            <DialogTitle>{t("attachments.add")}</DialogTitle>
             <DialogContent>
                 <Box sx={{ padding: 1, display: "flex", justifyContent: "center" }}>
-                    {selectedFile ? (
-                        <img style={previewImageStyle} src={selectedFile.content} alt="" />
-                    ) : (
+                    {!selectedFile ? (
                         <img style={{ ...previewImageStyle, width: "100%" }} src={placeholderImg} alt="placeholder" />
+                    ) : selectedFile.mime_type === PDF_MIME_TYPE ? (
+                        <PictureAsPdf color="action" sx={{ fontSize: 128 }} />
+                    ) : (
+                        <img style={previewImageStyle} src={selectedFile.content} alt="" />
                     )}
                 </Box>
                 {compressionProgress !== undefined && (
@@ -160,13 +173,13 @@ export const ImageUploadDialog: React.FC<Props> = ({ groupId, transactionId, sho
                         name="btn-upload"
                         style={{ display: "none" }}
                         type="file"
-                        accept="image/*"
+                        accept={`image/*,${PDF_MIME_TYPE}`}
                         onChange={selectFile}
                     />
-                    <Button component="span">{t("images.chooseImage")}</Button>
+                    <Button component="span">{t("attachments.chooseFile")}</Button>
                 </label>
 
-                <Button color="primary" component="span" onClick={upload}>
+                <Button color="primary" onClick={upload} disabled={!selectedFile?.filename}>
                     {t("common.add")}
                 </Button>
             </DialogActions>
